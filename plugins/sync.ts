@@ -1,12 +1,23 @@
 import { Plugin } from 'vite';
 import fs from 'fs'
 import path from 'path'
-import script from '../header'
+import { UserScript } from '../header/UserScript';
+
+const getScript = (): UserScript | undefined => {
+    try {
+        const script = require('../header').default;
+        return script;
+    } catch (e) {
+        return;
+    }
+}
 
 export default (): Plugin => {
     return {
         name: 'sync-plugin',
         closeBundle(){
+            let script = getScript();
+            if(!script) return;
             const files = fs.readdirSync('temp/Tampermonkey/sync',{ withFileTypes: true })
             const jsonFiles = files.filter(file => file.isFile() && file.name.endsWith('.meta.json'))
             for(const file of jsonFiles){

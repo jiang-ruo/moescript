@@ -1,15 +1,25 @@
 {
-  "name": "tamp",
-  "private": true,
-  "version": "0.0.0",
+  "name": "moescript",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "build": "tsc && vite build",
     "build:sync": "tsc && vite build --watch --mode sync",
     "start:server": "node server.cjs"
   },
+  "node-version": "v22 // 本人在node22下开发，不代表node版本限制",
+  "engines": {},
+  "keywords": [
+    "猫国建设者",
+    "Kittens Game",
+    "Kittens Game Script",
+    "猫国建设者挂机脚本"
+  ],
+  "author": "jiang",
+  "license": "GPL-3.0",
   "devDependencies": {
     "@types/node": "^20.14.11",
+    "@types/tampermonkey": "^5.0.4",
     "chokidar": "3.4.3",
     "dialog": "0.3.1",
     "glob": "7.1.6",

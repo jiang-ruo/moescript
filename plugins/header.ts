@@ -1,10 +1,10 @@
 import { Plugin } from 'vite';
-import script from '../header'
-import {GmFunctions} from "../header/UserScript";
+import {GmFunctions, UserScript} from "../header/UserScript";
+import {readFileSync} from "fs";
 
 const padLen = 20
 
-const buildHeader = () => {
+const buildHeaderFromIndex = (script: UserScript) => {
     let result = '// ==UserScript==\n'
     if (script.name) {
         result += '// @name'.padEnd(padLen, ' ') + script.name + '\n'
@@ -95,6 +95,25 @@ const buildHeader = () => {
     result += '// ==/UserScript==\n'
 
     return result
+}
+
+/**
+ * 
+ * @returns 如果存在header/index.ts文件，则优先从index.ts中构造header，
+ *          如果不存在，则从header/head中直接读取header
+ */
+const buildHeader = () => {
+    try {
+        const script: UserScript = require('../header').default
+        return buildHeaderFromIndex(script);
+    } catch (e) {
+        try{
+            const header: string = readFileSync('./header/head', 'utf-8');
+            return header;
+        } catch (e) {
+            throw new Error('未找到油猴头部配置文件header/index.ts或header/head');
+        }
+    }
 }
 
 const headerPlugin = (): Plugin => {
