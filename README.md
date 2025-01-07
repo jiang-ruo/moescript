@@ -1,7 +1,17 @@
 # 前言
 本项目由[tampermonkey-typescript油猴脚本脚手架](https://github.com/xcr1234/tampermonkey-typescript)和[moescript游戏《猫国建设者》网页自动化插件](https://github.com/visnz/moescript)二开，做一些符合个人喜好的改动。
 
+## 版本说明
+### v0.13(相对moescript的改动)
+1. 修复原先插件中无法自动合成资源的问题
+1. 右上角选择栏放到选项中
+2. 将日志添加到游戏的日志框架中
+3. 将插件设置保存到localStorage中，每次重新打开或刷新页面后不需要再手动设置一次
+4. 插件的原则是，当玩家想要接管时，不至于没有资源进行操作，故仅在资源达到最大值后执行材料合成，而非原先的固定时间合成。
 
+## 添加选项的方式
+1. 调用`src/view.ts`中的`regiterOption`注册函数，将选项和脚本注册进选项中。
+2. 如果是新增的模块，需要在`optionLoader.ts`中引入模块(让vite在编译的时候将新增的模块一起加入编译)
 
 # moescript
 游戏《猫国建设者》网页自动化插件（就是外挂）(随便测试版)

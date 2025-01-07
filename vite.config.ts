@@ -11,6 +11,8 @@ export default defineConfig({
             fileName: 'main',
             formats: ['es']
         },
+        // 编译时进行压缩
+        minify: false,
         outDir: 'dist'
     },
     plugins: [

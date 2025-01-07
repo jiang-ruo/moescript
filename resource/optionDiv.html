@@ -1,0 +1,113 @@
+<div id="optionsDiv" style="" class="dialog help">
+	<a id="optionsDialogClose" href="#" class="close" onclick="gamePage.closeOptions()" style="position: absolute; top: 10px; right: 15px;">关闭</a>
+
+	<label id="optionLanguage" for="languageSelector">语言:</label>
+	<select id="languageSelector" onchange="gamePage.ui.updateLanguage()"><option value="en">English</option><option value="ru">Русский</option><option value="ja">日本語</option><option value="br">Português</option><option value="es">Español</option><option value="fr">Français</option><option value="cz">Čeština</option><option value="zh">中文</option><option value="zht">漢語</option><option value="pl">Polski</option><option value="de">Deutsch</option></select> &nbsp;
+	<a id="addTranslationLink" target="_blank" href="https://crowdin.com/project/kittensgame" style="font-size:14px;">添加翻译</a>
+	<a id="languageApplyLink" href="#" onclick="gamePage.ui.applyLanguage()" style="display: none; padding-left: 15px;">应用更改</a>
+	<br>
+	<br>
+
+	<label id="optionNotation" for="notationSelector">计数制:</label>
+	<select id="notationSelector" onchange="gamePage.ui.updateNotation()"><option value="si">国际单位制</option><option value="e">科学计数法</option><option value="sie">混合</option></select>
+	<br>
+	<br>
+
+	<label id="optionScheme" for="schemeToggle">主题：</label>
+	<select id="schemeToggle"><option value="default">经典</option><option value="dark">反转</option><option value="grassy">草绿</option><option value="sleek">整洁</option><option value="black">黑色</option><option value="wood">木质</option><option value="bluish">黛青</option><option value="grayish">灰色</option><option value="greenish">青色</option><option value="tombstone">墓碑</option><option value="spooky">诡异</option><option value="gold" disabled="disabled">&nbsp;&nbsp;土豪金</option><option value="space" disabled="disabled">&nbsp;&nbsp;太空</option><option value="school" disabled="disabled">&nbsp;&nbsp;黑板</option><option value="fluid" disabled="disabled">&nbsp;&nbsp;流体</option><option value="vessel" disabled="disabled">&nbsp;&nbsp;太空船</option><option value="minimalist">极简</option><option value="oil" disabled="disabled">&nbsp;&nbsp;石油</option><option value="unicorn" disabled="disabled">&nbsp;&nbsp;独角兽</option><option value="anthracite" disabled="disabled">&nbsp;&nbsp;黑曜石</option><option value="chocolate" disabled="disabled">&nbsp;&nbsp;巧克力</option><option value="vintage" disabled="disabled">&nbsp;&nbsp;古典</option><option value="computer" disabled="disabled">&nbsp;&nbsp;计算机</option><option value="arctic" disabled="disabled">&nbsp;&nbsp;北极</option><option value="cyber" disabled="disabled">&nbsp;&nbsp;赛博</option><option value="factory" disabled="disabled">&nbsp;&nbsp;工厂</option><option value="catnip">猫薄荷</option><option value="dune" disabled="disabled">&nbsp;&nbsp;沙丘</option></select> &nbsp;
+	<a id="schemeRelock" href="#" onclick="gamePage.ui.relockSchemes()" style="font-size:14px;">重新锁定主题</a>
+	<br><em><span id="schemeTip" style="font-size: 70%;">主题可以通过特定操作解锁</span></em>
+	<br>
+	<br>
+
+	<input id="workersToggle" type="checkbox" onclick="gamePage.useWorkers = $('#workersToggle')[0].checked;">
+	<label id="optionWorkers" for="workersToggle">启用 web worker
+<i>（游戏可以在后台运行，可能会影响性能）<br>您需要保存后刷新页面使该设置生效</i></label>
+	<br>
+
+	<!-- ===================================== NOTE: FOR FULL I18N SUPPORT ===================================== -->
+	<!-- add new option text into en.json and code for i18n in ui.js:classes.ui.DesktopUI.updateIndexHTMLLanguage -->
+
+	<input id="forceHighPrecision" type="checkbox" onclick="gamePage.opts.forceHighPrecision = $('#forceHighPrecision')[0].checked;">
+	<label id="optionForceHighPrecision" for="forceHighPrecision">高精度资源值</label>
+	<br>
+
+	<input id="usePerSecondValues" type="checkbox" onclick="gamePage.opts.usePerSecondValues = $('#usePerSecondValues')[0].checked;">
+	<label id="optionUsePerSecondValues" for="usePerSecondValues">按秒显示资源变化 <i>（否则按tick显示资源变化）</i></label>
+	<br>
+	<input id="usePercentageResourceValues" type="checkbox" onclick="gamePage.opts.usePercentageResourceValues = $('#usePercentageResourceValues')[0].checked;">
+	<label id="optionUsePercentageResourceValues" for="usePercentageResourceValues">已百分比显示资源变化</label>
+	<br>
+	<input id="showNonApplicableButtons" type="checkbox" onclick="gamePage.opts.showNonApplicableButtons = $('#showNonApplicableButtons')[0].checked;">
+	<label id="optionShowNonApplicableButtons" for="showNonApplicableButtons">始终显示批量操作按钮</label>
+	<br>
+	<input id="usePercentageConsumptionValues" type="checkbox" onclick="gamePage.opts.usePercentageConsumptionValues = $('#usePercentageConsumptionValues')[0].checked;">
+	<label id="optionUsePercentageConsumptionValues" for="usePercentageConsumptionValues">批量操作按钮使用百分比值</label>
+	<br>
+	<input id="highlightUnavailable" type="checkbox" onclick="gamePage.opts.highlightUnavailable = $('#highlightUnavailable')[0].checked;">
+	<label id="optionHighlightUnavailable" for="highlightUnavailable">高亮显示受资源储量限制的建筑物</label>
+	<br>
+	<input id="set-ks-enable" type="checkbox">
+	<label id="ks-label" for="set-ks-enable" style="color:red;">启用小猫珂学家</label><a href="https://petercheney.gitee.io/baike/?file=004-第三方工具/02-小猫科学家" target="_blank">&nbsp;&nbsp;[使用说明书]</a>
+	<!-- [<a href="https://gitee.com/likexia/cbc-kitten-scientists" target="_blank" style="color:blue;text-decoration:none;" title="点击查看">教程</a>] -->
+	<br>
+	<input id="set-kgp-enable" type="checkbox" checked="checked">
+	<label id="kgp-label" for="set-kgp-enable">资源进度条已启动</label>
+	<br>
+	<input id="autoSaveReset" type="checkbox" onclick="gamePage.opts['autoSaveReset'] = $('#autoSaveReset')[0].checked;">
+	<label id="optionAutoSaveReset" for="autoSaveReset">重置游戏自动备份存档<em>（需要在浏览器设置下载保存位置！）</em></label>
+	<br>
+	<input id="hideSell" type="checkbox" onclick="gamePage.opts.hideSell = $('#hideSell')[0].checked;">
+	<label id="optionHideSell" for="hideSell">隐藏'出售'按钮</label>
+	<br>
+	<input id="hideDowngrade" type="checkbox" onclick="gamePage.opts.hideDowngrade = $('#hideDowngrade')[0].checked;">
+	<label id="optionHideDowngrade" for="hideDowngrade">隐藏'降级'按钮</label>
+	<br>
+	<input id="hideBGImage" type="checkbox" onclick="gamePage.opts.hideBGImage = $('#hideBGImage')[0].checked; gamePage.ui.updateOptions();">
+	<label id="optionHideBGImage" for="hideBGImage">隐藏背景图片</label>
+	<br>
+	<input id="tooltipsInRightColumn" type="checkbox" onclick="gamePage.opts.tooltipsInRightColumn = $('#tooltipsInRightColumn')[0].checked; gamePage.ui.updateOptions();">
+	<label id="optionTooltipsInRightColumn" for="tooltipsInRightColumn">移动提示窗到右侧</label>
+	<br>
+	<br>
+
+	<a id="optionMore" href="#" onclick="$('.optsExtra').toggle();">更多设置..</a>
+	<!-- looks like a to niche option to occupy entire setting slot -->
+	<div class="optsExtra" style="display:none;">
+		<input id="noConfirm" type="checkbox" onclick="gamePage.opts.noConfirm = $('#noConfirm')[0].checked;">
+		<label id="optionNoConfirm" for="noConfirm">清除所有工作或全部出售时无需确认（Shift+单击）</label>
+		<br>
+		<input id="IWSmelter" type="checkbox" onclick="gamePage.opts.IWSmelter = $('#IWSmelter')[0].checked;">
+		<label id="optionIWSmelter" for="IWSmelter">钢铁意志模式下，铁储量高于95%时关闭熔炉</label>
+		<br>
+		<input id="disableTelemetry" type="checkbox" onclick="gamePage.opts.disableTelemetry = $('#disableTelemetry')[0].checked;">
+		<label id="optionDisableTelemetry" for="disableTelemetry">禁用游戏遥测</label>
+		<br>
+		<input id="enableRedshift" type="checkbox" onclick="gamePage.opts.enableRedshift = $('#enableRedshift')[0].checked;">
+		<label id="optionEnableRedshift" for="enableRedshift">启用离线进度</label>
+		<br>
+		<input id="disablePollution" type="checkbox" onclick="gamePage.opts.disablePollution = $('#disablePollution')[0].checked;">
+		<label id="optionDisablePollution" for="disablePollution">取消污染显示</label>
+		<br>
+		<input id="enableRedshiftGflops" type="checkbox" onclick="gamePage.opts.enableRedshiftGflops = $('#enableRedshiftGflops')[0].checked;">
+		<label id="optionEnableRedshiftGflops" for="enableRedshiftGflops">启用浮点的离线进度</label>
+		<br>
+		<input id="batchSize" type="number" min="1" max="9999" size="4" oninput="$('#batchSize')[0].value = gamePage.opts.batchSize = Math.max(1, Math.min(9999, $('#batchSize')[0].value));">
+		<label id="optionBatchSize" for="batchSize">批处理次数（Ctrl+单击）</label>
+		<br>
+		<input id="forceLZ" type="checkbox" onclick="gamePage.opts.forceLZ = $('#forceLZ')[0].checked;">
+		<label id="optionForceLZ" for="forceLZ" style="font-size: 75%;">始终以UTF-16压缩内存保存 <i>（实验性功能）</i></label>
+		<br>
+		<input id="compressSaveFile" type="checkbox" onclick="gamePage.opts.compressSaveFile = $('#compressSaveFile')[0].checked;">
+		<label id="optionCompressSaveFile" for="compressSaveFile" style="font-size: 75%;">压缩导出的存档文件 <i>（实验性功能）<br>
+警告：启用该选项生成的存档与旧版不兼容</i></label>
+		<br>
+	</div>
+
+	<br>
+
+	<input id="exportButton" type="button" value="导出" onclick="gamePage.saveExport();">
+
+	<input id="importButton" type="button" value="导入" onclick="$('#importData').val(''); $('#importDiv').show();" style="margin-top: 10px;">
+	<br>
+</div>
