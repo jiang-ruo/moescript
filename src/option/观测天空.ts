@@ -1,4 +1,5 @@
-import { OptionConfig, regiterOption, Period, LOG_PREFIX } from "../view";
+import { moe } from "../moe";
+import { OptionConfig, regiterOption, Period } from "../view";
 
 const seeSky观测天空gctk: OptionConfig = {
 	panel: "基本",
@@ -8,11 +9,11 @@ const seeSky观测天空gctk: OptionConfig = {
 		deactivate: "停止自动观测天空"
 	},
 	flag: "观测天空",
-	script: function (): boolean {
+	script: async function (): Promise<boolean> {
 		const obsBtn = $("#observeBtn");
 		// 判断obsBtn按钮是否存在
 		if (obsBtn.length === 0) return false;
-		console.log(`${LOG_PREFIX}检测到天空中出现一种罕见的天文现象，自动进行“观测天空”操作`);
+		moe.log.console(`检测到天空中出现一种罕见的天文现象，自动进行“观测天空”操作`);
 		$("#observeBtn").click()
 		return true;
 	},
@@ -27,4 +28,9 @@ const seeSky观测天空gctk: OptionConfig = {
 	period: Period.S5秒
 }
 
+const script = seeSky观测天空gctk.script;
+const flag = seeSky观测天空gctk.flag;
+
 regiterOption(seeSky观测天空gctk);
+
+export { script, flag }

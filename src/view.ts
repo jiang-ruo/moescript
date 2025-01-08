@@ -1,36 +1,8 @@
-import { Game } from "./kittensgame";
-import { getResourceInfo, generateResource, GenerateType, MoeResourceInfo, TabEnum, getActiveTab, changeTab, _提拔小猫 } from "./operate";
+import { moe } from "./moe";
+import { GenerateType, MoeResourceInfo, TabEnum } from "./operate";
 
-declare var gamePage: Game;
-const STORAGE_KEY = "com.nuclearunicorn.kittengame.plugin.moe"
-// 提供所有按钮组件的一个类进行统一控制
-const ALL_CLASS_NAME = "moe-moescript"
-const LOG_PREFIX = "猫国建设者挂机插件: ";
-// 因为gamePage是在游戏加载完成后才会有的，如果在加载完成之前就打印日志，就先将日志保存在这里
-const logs: string[] = [];
-const getGame = (): Game | undefined => {
-    try {
-        return gamePage;
-    }catch(e) {
-        return undefined;
-    }
-}
-const logMoe = (log?: string) => {
-    const game = getGame();
-    if(game){
-        for(const l of logs) {
-            game.console.msg(l);
-        }
-        logs.length = 0;
-        if(log) game.console.msg(log);
-    } else {
-        if(log) logs.push(log);
-        // 0.5秒后再次尝试打印日志
-        setTimeout(() => {
-            logMoe();
-        }, 500);
-    }
-};
+
+
 
 const sec = (s: number): number => s * 1000;
 const min = (m: number): number => m * sec(60);
@@ -88,7 +60,7 @@ interface OptionConfig {
 	 * @param config 选项的启用情况，无法修改。
 	 * @returns 反馈是否执行了操作，返回true，代表本次循环执行了操作
 	 */
-    script: (activate: boolean, options: {[key: string]: OptionConfig}, config: {[key: string]: boolean}) => boolean;
+    script: (activate: boolean, options: {[key: string]: OptionConfig}, config: {[key: string]: boolean}) => Promise<boolean>;
 
     /**
      * 运行周期
@@ -99,42 +71,44 @@ interface OptionConfig {
 const options: {[key: string]: OptionConfig | OptionConfig[]} = {};
 
 /**
+ * 出现option.flag重复时，校验失败，
+ * 校验在{@link regiterOption}注册时进行
+ * 改函数仅返回校验结果
+ */
+let verifyOptions = function(): boolean {
+    return true;
+}
+
+/**
  * 注册自动挂机脚本的功能
  */
 function regiterOption(option: OptionConfig): void {
     if (options[option.flag]) {
-        /**
-         * 因为这本身就是错误情况，不允许设置多个相同flag的选项
-         * 这里设置为[]是为了后续做校验判断
-         */
-        options[option.flag] = [];
+		verifyOptions = function(): boolean {
+			alert(`${moe.log.PREFIX}无法运行，因为定义了重复的缓存键: ${option.flag}`)
+			return false;
+		}
     } else {
         options[option.flag] = option;
     }
 }
 
-function verifyOptions(): boolean {
-    for (const key in options) {
-        const option = options[key];
-        if (Array.isArray(option)) {
-            alert(`${LOG_PREFIX}无法运行，因为定义了重复的缓存键: ${key}`);
-            return false;
-        }
-    }
-    return true;
-}
 
 let config: {[key: string]: boolean};
 
 function loadConfig(): void {
-    const configStr = localStorage.getItem(STORAGE_KEY);
+    const configStr = localStorage.getItem(moe.STORAGE_KEY);
     config = configStr ? JSON.parse(configStr) : {};
+	// 检查config中的所有flag是否都在option中，如果不在，则删除
+	for(const key in config) {
+		if(!options[key]) setConfig(false, key);
+	}
 }
 
 const events: {[key: string]: OptionConfig[]} = {};
 
 function interval(period: Period): void {
-    const gp = getGame();
+    const gp = moe.game();
     // 游戏暂停，不执行事件
     if(!gp || gp.isPaused) return;
     const opts = events[period];
@@ -150,7 +124,7 @@ function setConfig(isSet: boolean, flag: string): void {
     } else {
 		delete config[flag];
 	}
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+	localStorage.setItem(moe.STORAGE_KEY, JSON.stringify(config));
 }
 
 function setEvent(isSet: boolean, option: OptionConfig): void {
@@ -164,7 +138,7 @@ function setEvent(isSet: boolean, option: OptionConfig): void {
 		if(isSet) {
 			if(!events[option.period]) {
 				events[option.period] = [];
-				console.log(`${LOG_PREFIX}设置周期为${option.period}的事件`);
+				moe.log.console(`设置周期为${option.period}的事件`);
 				setInterval(() => {
 					interval(option.period);
 				}, option.period);
@@ -190,11 +164,11 @@ function optionSelect(e: Event): void {
     if(target.checked) {
         // 选中事件
         setEvent(true, option);
-        logMoe(`开启选项【${option.name}】${option.description.activate}`);
+        moe.log.game(`开启选项【${option.name}】${option.description.activate}`);
     } else {
         // 取消事件
         setEvent(false, option);
-        logMoe(`关闭选项【${option.name}】${option.description.deactivate}`);
+        moe.log.game(`关闭选项【${option.name}】${option.description.deactivate}`);
     }
 }
 
@@ -261,7 +235,7 @@ function moeHtml(): void {
             });
             return `
                 <span style="white-space:nowrap;">
-                    <input class="${ALL_CLASS_NAME}" id="${id}" type="checkbox" style="display:inline">
+                    <input class="${moe.ALL_CLASS_NAME}" id="${id}" type="checkbox" style="display:inline">
                     <span>${option.name}</span>
                 </span>
             `;
@@ -306,6 +280,20 @@ function moeHtml(): void {
     // 应用新内容
     $('#optionsDiv').html(tabsHtml);
 
+	// 给选项标签页绑定点击事件
+    $('.moe-tab').on('click', function(e) {
+        e.preventDefault();
+        const targetTab = $(this).data('tab');
+
+        // 更新标签状态
+        $('.moe-tab').removeClass('moe-active');
+        $(this).addClass('moe-active');
+
+        // 切换内容
+        $('.moe-tab-content').hide();
+        $(`#${targetTab}Tab`).show();
+    });
+
     // 给选项绑定事件
     for(const fn of bindClick) {
         fn();
@@ -327,24 +315,8 @@ function optionPanel() {
 
     // 在原有选项面板上添加MoeScript选项
     moeHtml();
-
-    $('.moe-tab').on('click', function(e) {
-        e.preventDefault();
-        const targetTab = $(this).data('tab');
-
-        // 更新标签状态
-        $('.moe-tab').removeClass('moe-active');
-        $(this).addClass('moe-active');
-
-        // 切换内容
-        $('.moe-tab-content').hide();
-        $(`#${targetTab}Tab`).show();
-        
-
-    });
 }
 
-export { STORAGE_KEY, LOG_PREFIX }
-export { Period, regiterOption, optionPanel, logMoe, getGame };
-export { getResourceInfo, generateResource, GenerateType, TabEnum, getActiveTab, changeTab, _提拔小猫 }
+export { Period, regiterOption, optionPanel };
+export { GenerateType, TabEnum }
 export type { OptionConfig, MoeResourceInfo };

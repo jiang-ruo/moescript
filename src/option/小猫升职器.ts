@@ -1,31 +1,32 @@
-import { OptionConfig, regiterOption, Period, LOG_PREFIX, MoeResourceInfo, getResourceInfo, logMoe, TabEnum, getActiveTab, changeTab, _提拔小猫 } from "../view";
+import { OptionConfig, regiterOption, Period, TabEnum } from "../view";
+import { sleep } from "../util/system";
+import { moe } from "../moe";
+
+const level: number = 0.95
 
 const goldPromoteCat提拔小猫: OptionConfig = {
 	panel: "基本",
 	name: "小猫升职器",
 	description: {
-		activate: "黄金达到95%时自动提拔小猫",
+		activate: `黄金达到${level * 100}%时自动提拔小猫`,
 		deactivate: "停止自动提拔小猫"
 	},
 	flag: "升职器",
-	script: function (): boolean {
-		const ri: MoeResourceInfo = getResourceInfo("黄金") as MoeResourceInfo;
-		if(ri.maxValue === 0) logMoe(`${LOG_PREFIX}提拔小猫时发生异常，无法获取【黄金】仓库大小。。`)
-		const rate = ri.value / ri.maxValue;
-		if(rate < 0.95) return false;
+	script: async function (): Promise<boolean> {
+		const rate = moe.operate.getResourceRatio("黄金");
+		if(rate < level) return false;
+		moe.log.console(`检测到黄金储量达到${level * 100}%，自动提拔小猫`);
 		// 执行自动提拔小猫
 		// 记录当前tab
-		const tab: TabEnum = getActiveTab();
+		const tab: TabEnum = moe.operate.getActiveTab();
 		// 切换到管理标签页
-		changeTab(TabEnum.村庄);
-		// 0.2s后执行提拔小猫
-		setTimeout(() => {
-			_提拔小猫();
-			// 提拔小猫后切换回原标签页, 0.2s后切换回原标签页
-			setTimeout(() => {
-				changeTab(tab);
-			}, 200);
-		}, 200);
+		moe.operate.changeTab(TabEnum.村庄);
+		// 0.5s后执行提拔小猫
+		await sleep(500);
+		moe.operate.提拔小猫();
+		// 提拔小猫后切换回原标签页, 0.5s后切换回原标签页
+		await sleep(500);
+		moe.operate.changeTab(tab);
 		return true;
 	},
 	/**
@@ -39,4 +40,9 @@ const goldPromoteCat提拔小猫: OptionConfig = {
 	period: Period.S5秒
 }
 
+const script = goldPromoteCat提拔小猫.script;
+const flag = goldPromoteCat提拔小猫.flag;
+
 regiterOption(goldPromoteCat提拔小猫);
+
+export { script, flag }

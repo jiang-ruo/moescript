@@ -1,5 +1,5 @@
 import { ResourceInfo } from "./kittensgame";
-import { getGame } from "./view";
+import { moe } from "./moe";
 
 /**
  * 所有资源的初始值
@@ -74,7 +74,7 @@ type ResourceBaseInfo = {
 	// html的class样式
 	class: string;
 }
-const resourceMap: {[key: ResourceEnum]: ResourceBaseInfo} = {};
+const resourceMap: {[key: ResourceEnum]: ResourceBaseInfo} = {}
 for(const value of RESOURCE_INITIAL_INFO) {
 	resourceMap[value.title] = {
 		name: value.name,
@@ -111,75 +111,92 @@ type MoeResourceInfo = {
 	tickCached: number;
 }
 
-function getResourceInfo(resource: ResourceEnum): MoeResourceInfo | undefined {
-	const game = getGame();
-	if(!game) return;
-	const base = resourceMap[resource];
-	if(!base) {
-		console.log(`资源【${resource}】不存在`);
-		return;
-	}
-	const res: ResourceInfo | undefined = game.resPool.resourceMap[base.name];
-	if(!res) {
-		console.log(`资源【${resource}】不存在`);
-		return;
-	}
-	return {
-		resource: resource,
-		value: res.value,
-		maxValue: res.maxValue,
-		tickCached: res.perTickCached
-	}
-}
-
-
-/**
- * 这个数组表示左下角合成列表的定位,通过
- * div.craft:nth-child( n ) > div:nth-child(1) 获取对应材料的名字
- * div.craft:nth-child(1) > div:nth-child(6) > div:nth-child(1)  
- * 6表示定位到"全部" 上面这行选择触发全部转换
- * 
- * GenerateResourceAll(20,1) 巨石换算1单位(未算加成)
- * GenerateResourceAll("蓝图",2) 蓝图换算25单位(未算加成)
- * GenerateResourceAll("蓝图",3) 蓝图换算100单位(未算加成)
- * @param target 
- * @param type
- */
-function generateResource(resource: string, type: GenerateType): void {
-	const base = resourceMap[resource];
-	if(!base) {
-		console.log(`资源【${resource}】不存在`);
-		return;
-	}
-	$(`div.craft.${base.class} .${type}`).click();
-}
 
 enum TabEnum {
 	"篝火" = 1,
 	"营火" = 1,
 	"殖民地" = 3,
 	"村庄" = 3,
+	"小镇" = 3,
 }
 
-/**
- * 获取当前所在的标签页
- */
-function getActiveTab(): TabEnum {
-	return $(".activeTab").parent().children(".activeTab").index();
+namespace operate {
+
+	/**
+	 * 获取资源数据
+	 * @param resource 
+	 * @returns 
+	 */
+	export function getResourceInfo(resource: ResourceEnum): MoeResourceInfo | undefined {
+		const game = moe.game();
+		if(!game) return;
+		const base = resourceMap[resource];
+		if(!base) {
+			moe.log.console(`资源【${resource}】不存在`);
+			return;
+		}
+		const res: ResourceInfo | undefined = game.resPool.resourceMap[base.name];
+		if(!res) {
+			moe.log.console(`资源【${resource}】不存在`);
+			return;
+		}
+		return {
+			resource: resource,
+			value: res.value,
+			maxValue: res.maxValue,
+			tickCached: res.perTickCached
+		}
+	}
+
+	export function getResourceRatio(resource: ResourceEnum): number {
+		const ri = getResourceInfo(resource);
+		if(!ri) return NaN;
+		return ri.value / ri.maxValue;
+	}
+
+	/**
+	 * 和成资源
+	 * 这个数组表示左下角合成列表的定位,通过
+	 * div.craft:nth-child( n ) > div:nth-child(1) 获取对应材料的名字
+	 * div.craft:nth-child(1) > div:nth-child(6) > div:nth-child(1)  
+	 * 6表示定位到"全部" 上面这行选择触发全部转换
+	 * 
+	 * GenerateResourceAll(20,1) 巨石换算1单位(未算加成)
+	 * GenerateResourceAll("蓝图",2) 蓝图换算25单位(未算加成)
+	 * GenerateResourceAll("蓝图",3) 蓝图换算100单位(未算加成)
+	 * @param target 
+	 * @param type
+	 */
+	export function generateResource(resource: string, type: GenerateType): void {
+		const base = resourceMap[resource];
+		if(!base) {
+			moe.log.console(`资源【${resource}】不存在`);
+			return;
+		}
+		$(`div.craft.${base.class} .${type}`).click();
+	}
+
+	/**
+	 * 获取当前所在的标签页
+	 */
+	export function getActiveTab(): TabEnum {
+		return $(".activeTab").parent().children(".activeTab").index() + 1;
+	}
+	/**
+	 * 切换面板
+	 * @param tab 
+	 */
+	export function changeTab(tab: TabEnum): void {
+		$(`a.tab:nth-child(${tab})`)[0].click();
+	}
+
+	export function 提拔小猫(): void {
+		$("div.panelContainer:nth-child(3) > div:nth-child(3) > table:nth-child(1) > tr:nth-child(1) > td:nth-child(2) > div:nth-child(4) > div:nth-child(1)").click();
+	}
 }
 
-/**
- * 切换面板
- * @param tab 
- */
-function changeTab(tab: TabEnum): void {
-	$(`a.tab:nth-child(${tab})`)[0].click();
-}
-
-function _提拔小猫(): void {
-	$("div.panelContainer:nth-child(3) > div:nth-child(3) > table:nth-child(1) > tr:nth-child(1) > td:nth-child(2) > div:nth-child(4) > div:nth-child(1)").click();
-}
 
 
-export { getResourceInfo, generateResource, GenerateType, TabEnum, getActiveTab, changeTab, _提拔小猫 }
+
+export { GenerateType, TabEnum, operate }
 export type { MoeResourceInfo }
