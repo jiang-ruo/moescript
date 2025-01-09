@@ -22,6 +22,7 @@ enum Period {
     S30秒 = sec(30),
     M1分钟 = min(1),
     M5分钟 = min(5),
+    M10分钟 = min(10),
     H1小时 = hour(1),
 }
 
@@ -68,7 +69,7 @@ interface OptionConfig {
     period: Period;
 }
 
-const options: {[key: string]: OptionConfig | OptionConfig[]} = {};
+const options: {[key: string]: OptionConfig} = {};
 
 /**
  * 出现option.flag重复时，校验失败，
@@ -114,7 +115,7 @@ function interval(period: Period): void {
     const opts = events[period];
     if(!opts) return;
     for(const option of opts) {
-        option.script(true, {...options as {[key: string]: OptionConfig}}, {...config});
+        option.script(true, {...options}, {...config});
     }
 }
 
@@ -131,7 +132,16 @@ function setEvent(isSet: boolean, option: OptionConfig): void {
 	try {
 		// 只执行一次
 		if(option.period === Period.S0立即执行) {
-            option.script(isSet, {...options as {[key: string]: OptionConfig}}, {...config});
+            const game = moe.game();
+            if(game) {
+                // game对象已加载;
+                option.script(isSet, {...options}, {...config});
+            } else {
+                // game对象未加载，0.5秒后再次执行
+                setInterval(() => {
+                    setEvent(isSet, option);
+                }, 500);
+            }
             return;
         }
 		// 周期执行
@@ -159,7 +169,7 @@ function optionSelect(e: Event): void {
     const target = e.currentTarget as HTMLInputElement;
     // 获取元素的id，并且去掉前缀
     const flag = target.id.replace('moe-', '');
-    const option = options[flag] as OptionConfig;
+    const option = options[flag];
     
     if(target.checked) {
         // 选中事件
@@ -207,7 +217,7 @@ function moeHtml(): void {
     const groupedOptions: { [panel: string]: OptionConfig[] } = {};
 
     for (const key in options) {
-        const option = options[key] as OptionConfig;
+        const option = options[key];
         if(groupedOptions[option.panel]){
             groupedOptions[option.panel].push(option);
         } else {

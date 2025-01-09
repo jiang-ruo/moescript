@@ -1,5 +1,5 @@
 import { Period, regiterOption } from "../view"
-import {GenerateByRatio} from "./template.ts";
+import {GenerateByRatio} from "./template";
 
 // 原料
 const from: string = "铁";

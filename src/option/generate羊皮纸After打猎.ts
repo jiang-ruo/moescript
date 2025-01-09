@@ -1,6 +1,6 @@
 import { OptionConfig, Period, regiterOption } from '../view'
 import { script as script打猎, flag as flag打猎 } from './自动打猎'
-import { script as script合成羊皮纸 } from './generate羊皮纸from毛皮.ts'
+import { script as script合成羊皮纸 } from './generate羊皮纸from毛皮'
 import { sleep } from '../util/system'
 
 const generate羊皮纸After打猎: OptionConfig = {

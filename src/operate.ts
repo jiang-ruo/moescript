@@ -191,7 +191,9 @@ namespace operate {
 	}
 
 	export function 提拔小猫(): void {
-		$("div.panelContainer:nth-child(3) > div:nth-child(3) > table:nth-child(1) > tr:nth-child(1) > td:nth-child(2) > div:nth-child(4) > div:nth-child(1)").click();
+		const game = moe.game();
+		if(!game) return;
+		game.village.promoteKittens();
 	}
 }
 

@@ -1,5 +1,5 @@
 import { Period, regiterOption } from "../view"
-import {GenerateByPeriod} from "./template.ts";
+import {GenerateByPeriod} from "./template";
 
 // 原料
 const from: string = "毛皮";

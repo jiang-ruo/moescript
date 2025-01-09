@@ -1,5 +1,4 @@
-import { OptionConfig, regiterOption, Period, TabEnum } from "../view";
-import { sleep } from "../util/system";
+import { OptionConfig, regiterOption, Period } from "../view";
 import { moe } from "../moe";
 
 const level: number = 0.95
@@ -17,16 +16,7 @@ const goldPromoteCat提拔小猫: OptionConfig = {
 		if(rate < level) return false;
 		moe.log.console(`检测到黄金储量达到${level * 100}%，自动提拔小猫`);
 		// 执行自动提拔小猫
-		// 记录当前tab
-		const tab: TabEnum = moe.operate.getActiveTab();
-		// 切换到管理标签页
-		moe.operate.changeTab(TabEnum.村庄);
-		// 0.5s后执行提拔小猫
-		await sleep(500);
 		moe.operate.提拔小猫();
-		// 提拔小猫后切换回原标签页, 0.5s后切换回原标签页
-		await sleep(500);
-		moe.operate.changeTab(tab);
 		return true;
 	},
 	/**
