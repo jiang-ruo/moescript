@@ -1,21 +1,21 @@
 import { moe } from "../moe";
-import { GenerateType, OptionConfig, Period } from "../view";
+import { GenerateType } from "../view";
 
 
-class GenerateByPeriod implements OptionConfig {
+class GenerateByPeriod implements moe.option.OptionConfig {
 	// 允许任意添加字段
 	[x: string]: any;
 
 	protected from: string;
 	protected to: string;
 
-	constructor(from: string, to: string, period: Period){
+	constructor(from: string, to: string, period: moe.option.Period){
 		this.from = from;
 		this.to = to;
 		this.period = period;
 	}
 
-	period: Period;
+	period: moe.option.Period;
 
 	get panel(): string {
 		return "合成"
@@ -26,7 +26,7 @@ class GenerateByPeriod implements OptionConfig {
 	}
 
 	get description(): {activate: string, deactivate: string} {
-		if(this.period === Period.S0立即执行) {
+		if(this.period === moe.option.Period.S0立即执行) {
 			return {
 				activate: `立即执行合成${this.to}(激活)`,
 				deactivate: `立即执行合成${this.to}(关闭)`
@@ -35,22 +35,22 @@ class GenerateByPeriod implements OptionConfig {
 
 		let p: string;
 		switch (this.period) {
-			case Period.S5秒:
+			case moe.option.Period.S5秒:
 				p = "每5秒";
 				break;
-			case Period.S15秒:
+			case moe.option.Period.S15秒:
 				p = "每15秒";
 				break;
-			case Period.S30秒:
+			case moe.option.Period.S30秒:
 				p = "每30秒";
 				break;
-			case Period.M1分钟:
+			case moe.option.Period.M1分钟:
 				p = "每分钟";
 				break;
-			case Period.M5分钟:
+			case moe.option.Period.M5分钟:
 				p = "每5分钟";
 				break;
-			case Period.H1小时:
+			case moe.option.Period.H1小时:
 				p = "每小时";
 				break;
 			default:
@@ -78,7 +78,7 @@ class GenerateByRatio extends GenerateByPeriod {
 
 	#ratio: number;
 
-	constructor(from: string, to: string, period: Period, ratio: number){
+	constructor(from: string, to: string, period: moe.option.Period, ratio: number){
 		super(from, to, period);
 		if(ratio <= 0 || ratio > 1) throw new Error("ratio must be in (0, 1]");
 		this.#ratio = ratio;

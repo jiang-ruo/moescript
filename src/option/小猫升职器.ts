@@ -1,9 +1,8 @@
-import { OptionConfig, regiterOption, Period } from "../view";
 import { moe } from "../moe";
 
 const level: number = 0.95
 
-const goldPromoteCat提拔小猫: OptionConfig = {
+const goldPromoteCat提拔小猫: moe.option.OptionConfig = {
 	panel: "基本",
 	name: "小猫升职器",
 	description: {
@@ -27,12 +26,12 @@ const goldPromoteCat提拔小猫: OptionConfig = {
 	 * 时间设定为5s，会有极小概率错过天文事件(两次天文事件产生在5s内)，实测错过概率< 1%
 	 * 如果不像错过天文事件，可以将时间将时间改到3s内
 	 */
-	period: Period.S5秒
+	period: moe.option.Period.S5秒
 }
 
 const script = goldPromoteCat提拔小猫.script;
 const flag = goldPromoteCat提拔小猫.flag;
 
-regiterOption(goldPromoteCat提拔小猫);
+moe.option.regiterOption(goldPromoteCat提拔小猫);
 
 export { script, flag }

@@ -16,7 +16,7 @@ import "./小猫升职器";
 import "./generate羊皮纸from毛皮";
 import "./generate羊皮纸After打猎";
 
-// import "./光阴似箭";
+import "./光阴似箭";
 import "./generate手稿from文化";
 
 

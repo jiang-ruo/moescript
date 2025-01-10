@@ -1,75 +1,7 @@
 import { moe } from "./moe";
 import { GenerateType, MoeResourceInfo, TabEnum } from "./operate";
 
-
-
-
-const sec = (s: number): number => s * 1000;
-const min = (m: number): number => m * sec(60);
-const hour = (h: number): number => h * min(60);
-
-
-/**
- * 表示运行周期
- * S开头的枚举单位为秒
- * M开头的枚举单位为分钟
- * H开头的枚举单位为小时
- */
-enum Period {
-	S0立即执行 = sec(0), // 立即执行且只执行一次
-    S5秒 = sec(5),
-    S15秒 = sec(15),
-    S30秒 = sec(30),
-    M1分钟 = min(1),
-    M5分钟 = min(5),
-    M10分钟 = min(10),
-    H1小时 = hour(1),
-}
-
-interface OptionConfig {
-
-    /**
-     * 控制选项的顺序，越小越靠前，默认为9999
-     */
-    index?: number;
-    /**
-     * 选项类型
-     */
-    panel: string;
-    /**
-     * 选项名称
-     */
-    name: string;
-
-    /**
-     * 对当前选项的功能描述
-     */
-    description: {
-        activate: string;
-        deactivate: string;
-    };
-
-    /**
-     * 保存在浏览器Local Storage中的键
-     */
-    flag: string;
-
-    /**
-	 * 每个周期执行的事件
-	 * @param activate 该参数主要是针对{@link Period.S0立即执行}的脚本，这类脚本会在激活及关闭的时候都调用一次，其它情况的脚本只有激活情况会调用, 故只会传入true
-	 * @param options 所有选项的字典，可以对OptionConfig进行修改但是无法对字典本身进行修改
-	 * @param config 选项的启用情况，无法修改。
-	 * @returns 反馈是否执行了操作，返回true，代表本次循环执行了操作
-	 */
-    script: (activate: boolean, options: {[key: string]: OptionConfig}, config: {[key: string]: boolean}) => Promise<boolean>;
-
-    /**
-     * 运行周期
-     */
-    period: Period;
-}
-
-const options: {[key: string]: OptionConfig} = {};
+const options: {[key: string]: moe.option.OptionConfig} = {};
 
 /**
  * 出现option.flag重复时，校验失败，
@@ -80,18 +12,91 @@ let verifyOptions = function(): boolean {
     return true;
 }
 
-/**
- * 注册自动挂机脚本的功能
- */
-function regiterOption(option: OptionConfig): void {
-    if (options[option.flag]) {
-		verifyOptions = function(): boolean {
-			alert(`${moe.log.PREFIX}无法运行，因为定义了重复的缓存键: ${option.flag}`)
-			return false;
-		}
-    } else {
-        options[option.flag] = option;
+namespace option {
+
+    const sec = (s: number): number => s * 1000;
+    const min = (m: number): number => m * sec(60);
+    const hour = (h: number): number => h * min(60);
+
+
+    /**
+     * 表示运行周期
+     * S开头的枚举单位为秒
+     * M开头的枚举单位为分钟
+     * H开头的枚举单位为小时
+     */
+    export enum Period {
+        S0立即执行 = sec(0), // 立即执行且只执行一次
+        S5秒 = sec(5),
+        S15秒 = sec(15),
+        S30秒 = sec(30),
+        M1分钟 = min(1),
+        M5分钟 = min(5),
+        M10分钟 = min(10),
+        H1小时 = hour(1),
     }
+    
+    
+    export interface OptionConfig {
+
+        /**
+         * 控制选项的顺序，越小越靠前，默认为9999
+         */
+        index?: number;
+        /**
+         * 选项类型
+         */
+        panel: string;
+        /**
+         * 选项名称
+         */
+        name: string;
+    
+        /**
+         * 对当前选项的功能描述
+         */
+        description: {
+            activate: string;
+            deactivate: string;
+        };
+    
+        /**
+         * 保存在浏览器Local Storage中的键
+         */
+        flag: string;
+    
+        /**
+         * 每个周期执行的事件
+         * @param activate 该参数主要是针对{@link Period.S0立即执行}的脚本，这类脚本会在激活及关闭的时候都调用一次，其它情况的脚本只有激活情况会调用, 故只会传入true
+         * @param options 所有选项的字典，可以对OptionConfig进行修改但是无法对字典本身进行修改
+         * @param config 选项的启用情况，无法修改。
+         * @returns 反馈是否执行了操作，返回true，代表本次循环执行了操作
+         */
+        script: (activate: boolean, options: {[key: string]: OptionConfig}, config: {[key: string]: boolean}) => Promise<boolean>;
+    
+        /**
+         * 运行周期
+         */
+        period: Period;
+    }
+
+
+
+
+    /**
+     * 注册自动挂机脚本的功能
+     */
+    export function regiterOption(option: OptionConfig): void {
+        if (options[option.flag]) {
+            verifyOptions = function(): boolean {
+                alert(`${moe.log.PREFIX}无法运行，因为定义了重复的缓存键: ${option.flag}`)
+                return false;
+            }
+        } else {
+            options[option.flag] = option;
+        }
+    }
+
 }
 
 
@@ -106,9 +111,9 @@ function loadConfig(): void {
 	}
 }
 
-const events: {[key: string]: OptionConfig[]} = {};
+const events: {[key: string]: option.OptionConfig[]} = {};
 
-function interval(period: Period): void {
+function interval(period: option.Period): void {
     const gp = moe.game();
     // 游戏暂停，不执行事件
     if(!gp || gp.isPaused) return;
@@ -128,17 +133,17 @@ function setConfig(isSet: boolean, flag: string): void {
 	localStorage.setItem(moe.STORAGE_KEY, JSON.stringify(config));
 }
 
-function setEvent(isSet: boolean, option: OptionConfig): void {
+function setEvent(isSet: boolean, option: option.OptionConfig): void {
 	try {
 		// 只执行一次
-		if(option.period === Period.S0立即执行) {
+		if(option.period === moe.option.Period.S0立即执行) {
             const game = moe.game();
             if(game) {
                 // game对象已加载;
                 option.script(isSet, {...options}, {...config});
             } else {
                 // game对象未加载，0.5秒后再次执行
-                setInterval(() => {
+                setTimeout(() => {
                     setEvent(isSet, option);
                 }, 500);
             }
@@ -214,7 +219,7 @@ function moeHtml(): void {
 
 
     // 构造选项
-    const groupedOptions: { [panel: string]: OptionConfig[] } = {};
+    const groupedOptions: { [panel: string]: option.OptionConfig[] } = {};
 
     for (const key in options) {
         const option = options[key];
@@ -225,7 +230,7 @@ function moeHtml(): void {
         }
     }
 
-    const allOperators: Array<{ panel: string, list: OptionConfig[] }> = [];
+    const allOperators: Array<{ panel: string, list: option.OptionConfig[] }> = [];
     for (const panel in groupedOptions) {
         allOperators.push({ panel, list: groupedOptions[panel] });
     }
@@ -318,6 +323,8 @@ function moeHtml(): void {
  */
 function optionPanel() {
 
+    console.log("moe: ", moe);
+
     if(!verifyOptions()) return;
 
     // 加载localStorage中的配置
@@ -327,6 +334,6 @@ function optionPanel() {
     moeHtml();
 }
 
-export { Period, regiterOption, optionPanel };
-export { GenerateType, TabEnum }
-export type { OptionConfig, MoeResourceInfo };
+export { option, optionPanel };
+export { GenerateType, TabEnum };
+export type { MoeResourceInfo };

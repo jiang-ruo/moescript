@@ -1,5 +1,7 @@
 # 前言
-本项目由[tampermonkey-typescript油猴脚本脚手架](https://github.com/xcr1234/tampermonkey-typescript)和[moescript游戏《猫国建设者》网页自动化插件](https://github.com/visnz/moescript)二开，做一些符合个人喜好的改动。
+本项目由[tampermonkey-typescript油猴脚本脚手架](https://github.com/xcr1234/tampermonkey-typescript)和[moescript游戏《猫国建设者》网页自动化插件](https://github.com/visnz/moescript)二开，修复原代码的bug，添加新功能，优化代码结构。
+
+[猫国建设者源码](https://bitbucket.org/bloodrizer/kitten-game/src/master/)点击此处
 
 ## 功能说明
 
@@ -21,7 +23,8 @@
 ### (空)
  - 发现一个叫[小猫珂学家](https://lolitalibrary.com/wiki/?file=004-%E7%AC%AC%E4%B8%89%E6%96%B9%E5%B7%A5%E5%85%B7/02-%E5%B0%8F%E7%8C%AB%E7%A7%91%E5%AD%A6%E5%AE%B6)(T^T)的脚本，具备同样的功能，不需要油猴，就可以直接启用。
 
- ### v0.14.4
+### v0.14.4
+1. 自动开启【光阴似箭】
 
 ## 添加选项的方式
 1. 调用`src/view.ts`中的`regiterOption`注册函数，将选项和脚本注册进选项中。

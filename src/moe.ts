@@ -1,5 +1,6 @@
 import { Game } from "./kittensgame";
 import { operate as preOperate } from "./operate";
+import { option as preOption, optionPanel } from "./view";
 
 declare var gamePage: Game;
 
@@ -69,6 +70,10 @@ namespace moe {
 	}
 
 	export import operate = preOperate;
+
+	export import option = preOption;
+
+	export const load = optionPanel;
 	
 }
 

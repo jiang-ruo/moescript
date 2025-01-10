@@ -1,4 +1,5 @@
-import { optionPanel } from "./view";
+// 首先加载moe，否则后续其它模块使用moe的时候会出现moe从其它模块import的字段未定义的情况
+import { moe } from "./moe";
 import "./option/optionLoader"
 
 // TODO 1. 设置仓库容量条的长度
@@ -7,6 +8,6 @@ import "./option/optionLoader"
 (function() {
 	"use strict";
 
-	optionPanel();
+	moe.load();
 
 })();

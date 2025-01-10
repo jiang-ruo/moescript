@@ -1,7 +1,6 @@
 import { moe } from "../moe";
-import { OptionConfig, regiterOption, Period } from "../view";
 
-const seeSky观测天空gctk: OptionConfig = {
+const seeSky观测天空gctk: moe.option.OptionConfig = {
 	panel: "基本",
 	name: "自动观测天空",
 	description: {
@@ -25,12 +24,12 @@ const seeSky观测天空gctk: OptionConfig = {
 	 * 时间设定为5s，会有极小概率错过天文事件(两次天文事件产生在5s内)，实测错过概率< 1%
 	 * 如果不像错过天文事件，可以将时间将时间改到3s内
 	 */
-	period: Period.S5秒
+	period: moe.option.Period.S5秒
 }
 
 const script = seeSky观测天空gctk.script;
 const flag = seeSky观测天空gctk.flag;
 
-regiterOption(seeSky观测天空gctk);
+moe.option.regiterOption(seeSky观测天空gctk);
 
 export { script, flag }

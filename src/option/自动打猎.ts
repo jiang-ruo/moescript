@@ -1,5 +1,4 @@
 import { moe } from "../moe";
-import { OptionConfig, regiterOption, Period } from "../view";
 
 const level: number = 0.95
 
@@ -12,7 +11,7 @@ const script = async function (): Promise<boolean> {
 	return true;
 }
 
-const hunt打猎: OptionConfig = {
+const hunt打猎: moe.option.OptionConfig = {
 	panel: "基本",
 	name: "自动打猎",
 	description: {
@@ -29,11 +28,11 @@ const hunt打猎: OptionConfig = {
 	 * 时间设定为5s，会有极小概率错过天文事件(两次天文事件产生在5s内)，实测错过概率< 1%
 	 * 如果不像错过天文事件，可以将时间将时间改到3s内
 	 */
-	period: Period.M1分钟
+	period: moe.option.Period.M1分钟
 }
 
 const flag = hunt打猎.flag;
 
-regiterOption(hunt打猎);
+moe.option.regiterOption(hunt打猎);
 
 export { script, flag }
