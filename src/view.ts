@@ -133,20 +133,19 @@ function setConfig(isSet: boolean, flag: string): void {
 	localStorage.setItem(moe.STORAGE_KEY, JSON.stringify(config));
 }
 
-function setEvent(isSet: boolean, option: option.OptionConfig): void {
+async function setEvent(isSet: boolean, option: option.OptionConfig): Promise<void> {
 	try {
 		// 只执行一次
 		if(option.period === moe.option.Period.S0立即执行) {
-            const game = moe.game();
-            if(game) {
-                // game对象已加载;
-                option.script(isSet, {...options}, {...config});
-            } else {
-                // game对象未加载，0.5秒后再次执行
-                setTimeout(() => {
-                    setEvent(isSet, option);
-                }, 500);
+            let game = moe.game();
+            if(!game) await moe.waitInit();
+            game = moe.game();
+            if(!game) {
+                alert(`${moe.log.PREFIX}无法完成初始化，因为游戏在10s内未加载完成。请排查网络或禁用该插件`);
+                return;
             }
+            // game对象已加载;
+            option.script(isSet, {...options}, {...config});
             return;
         }
 		// 周期执行

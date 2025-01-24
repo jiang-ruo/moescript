@@ -192,8 +192,38 @@ namespace operate {
 
 	export function 提拔小猫(): void {
 		const game = moe.game();
-		if(!game) return;
-		game.village.promoteKittens();
+		game?.village.promoteKittens();
+	}
+	export enum SpecialEnum {
+		蜥蜴 = 0,
+		鲨鱼 = 1,
+		狮鹫 = 2,
+		娜迦 = 3,
+		斑马 = 4,
+	}
+	export function specialName(special: SpecialEnum): string {
+		switch(special) {
+			case SpecialEnum.蜥蜴:
+				return "蜥蜴";
+			case SpecialEnum.鲨鱼:
+				return "鲨鱼";
+			case SpecialEnum.狮鹫:
+				return "狮鹫";
+			case SpecialEnum.娜迦:
+				return "娜迦";
+			case SpecialEnum.斑马:
+				return "斑马";
+			default:
+				throw new Error("未知的特殊种族");
+		}
+	}
+	export function trade(special: SpecialEnum): void {
+		const game = moe.game();
+		game?.diplomacy.trade(game.diplomacyTab.racePanels[special].race);
+	}
+	export function tradeAll(special: SpecialEnum): void {
+		const game = moe.game();
+		game?.diplomacy.tradeAll(game.diplomacyTab.racePanels[special].race);
 	}
 }
 

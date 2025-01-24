@@ -11,8 +11,9 @@
 - 毛皮→羊皮纸
 - 打猎后自动合成羊皮纸
 - 发生天文事件时自动观测天空
+- 自动与斑马贸易
 
-![插件选项](./option.png)
+![插件选项](https://greasyfork.s3.us-east-2.amazonaws.com/0627juskkltf2xq92001vmxts00a)
 
 # 添加自定义功能
 

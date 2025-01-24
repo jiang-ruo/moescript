@@ -1,5 +1,4 @@
 import { moe } from "../moe";
-import { sleep } from "../util/system";
 const option = moe.option;
 
 // 使用gamePage中的对象，可以不需要切换tab也可以触发相应的点击事件
@@ -16,15 +15,18 @@ const script = async function (activate: boolean): Promise<boolean> {
 		// 第一个按钮的第一个子元素(开关)
 		.children[0];
 
-		// 需要切换到时间tab过，才会产生后续的dom对象
-		if(!timeBtn.toggle) {
-			const tab = moe.operate.getActiveTab();
-			// 切换到时间页
-			game.timeTab.domNode.click()
-			await sleep(500);
-			// 切换回之前的页
-			moe.operate.changeTab(tab);
-		}
+		/**
+		 * 修改gamePage加载逻辑，在选项脚本启用时，gamePage对象一定已经初始化完成
+		 */
+		// // 需要切换到时间tab过，才会产生后续的dom对象
+		// if(!timeBtn.toggle) {
+		// 	const tab = moe.operate.getActiveTab();
+		// 	// 切换到时间页
+		// 	game.timeTab.domNode.click()
+		// 	await sleep(100);
+		// 	// 切换回之前的页
+		// 	moe.operate.changeTab(tab);
+		// }
 		
 		// Dome对象
 		timeBtn.toggle.linkHandler[0].click();

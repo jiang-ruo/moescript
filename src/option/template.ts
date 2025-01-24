@@ -105,7 +105,49 @@ class GenerateByRatio extends GenerateByPeriod {
 
 }
 
+class TradeByRatio extends GenerateByPeriod {
+
+	#ratio: number;
+	// to中存放的是该物种的中文名称
+	#to: moe.operate.SpecialEnum;
+
+	constructor(from: "喵力" | "黄金", to: moe.operate.SpecialEnum, period: moe.option.Period, ratio: number){
+		super(from, moe.operate.specialName(to), period);
+		if(ratio <= 0 || ratio > 1) throw new Error("ratio must be in (0, 1]");
+		this.#ratio = ratio;
+		this.#to = to;
+	}
+
+	get panel(): string {
+		return "贸易"
+	};
+
+	get name(): string {
+		return `自动与${this.to}贸易`;
+	}
+
+	get flag(): string {
+		return `自动与${this.to}贸易`;
+	}
+
+	get description(): {activate: string, deactivate: string} {
+		return {
+			activate: `${this.from}达到${this.#ratio * 100}%时自动与${this.to}交易`,
+			deactivate: `停止自动与${this.to}贸易`
+		}
+	}
+
+	async script(): Promise<boolean> {
+		const rate = moe.operate.getResourceRatio(this.from);
+		if(rate < this.#ratio) return false;
+		moe.log.console(`检测到${this.from}储量达到${this.#ratio * 100}%，自动与${this.to}贸易`);
+		moe.operate.tradeAll(this.#to);
+		return true;
+	}
+
+}
 
 
-export { GenerateByPeriod, GenerateByRatio }
+
+export { GenerateByPeriod, GenerateByRatio, TradeByRatio }
 

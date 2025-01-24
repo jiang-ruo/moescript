@@ -74,6 +74,24 @@ interface Village {
 	promoteKittens: () => void;
 }
 
+interface Tab {
+	[key: string]: any;
+	domNode: HTMLElement;
+}
+
+interface Race {
+	race: any;
+}
+
+interface DiplomacyTab extends Tab {
+	racePanels: Race[];
+}
+
+interface Diplomacy {
+	trade: (race: Race) => void;
+	tradeAll: (race: Race) => void;
+}
+
 declare class Game {
 	/**
 	 * 是否暂停
@@ -87,8 +105,16 @@ declare class Game {
 	village: Village;
 	// 里面存放的是工坊中的可升级项
 	workshop: any;
+
+	diplomacy: Diplomacy;
+
+	// Tab
+	// 营火tab
+	bldTab: Tab;
+	// 交易tab
+	diplomacyTab: DiplomacyTab;
 	// 时间Tab
-	timeTab: any;
+	timeTab: Tab;
 }
 
 export { Game, ResourceInfo };

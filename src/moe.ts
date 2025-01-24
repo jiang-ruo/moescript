@@ -1,5 +1,6 @@
 import { Game } from "./kittensgame";
 import { operate as preOperate } from "./operate";
+import { sleep } from "./util/system";
 import { option as preOption, optionPanel } from "./view";
 
 declare var gamePage: Game;
@@ -10,12 +11,50 @@ namespace moe {
 	// 提供所有按钮组件的一个类进行统一控制
 	export const ALL_CLASS_NAME = "moe-moescript";
 
+	let init: boolean = false;
+
 	export function game(): Game | undefined {
 		try {
+			waitInit();
 			return gamePage;
 		}catch(e) {
 			return undefined;
 		}
+	}
+
+	/**
+	 * 返回gamePage对象是否已初始化
+	 * 包括gamePage对象已经成功加载，以及gamePage中的对象已经初始化
+	 */
+	export async function waitInit(): Promise<boolean> {
+		if(init) return true;
+		let g: Game | undefined = undefined;
+		// 尝试获取100次，
+		let counter = 0;
+		while(!g && counter < 100) {
+			try {
+				g = gamePage;
+			} catch(e) {
+				// 0.1秒后再次尝试获取gamePage对象
+				await sleep(100);
+				counter++;
+			}
+		}
+		if(!g) return false;
+		// 没报错说明gamePage对象已经加载完成，对其中的tab进行初始化
+		if(!init){
+			// 第一次加载出gamePage对象
+			// 切换交易页面，初始化交易对象
+			g.diplomacyTab.domNode.click();
+			await sleep(50);
+			// 切换到时间页，初始化<光阴似箭按钮>
+			g.timeTab.domNode.click()
+			await sleep(50);
+			// 切换回初始tab
+			g.bldTab.domNode.click();
+			init = true;
+		}
+		return true;
 	}
 
 	export namespace log {

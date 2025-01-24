@@ -5,7 +5,7 @@ const level: number = 0.95
 const script = async function (): Promise<boolean> {
 	const rate: number = moe.operate.getResourceRatio("喵力");
 	if(rate < level) return false;
-	moe.log.console(`检测到达到${level * 100}%，自动执行打猎。`);
+	moe.log.console(`检测到喵力达到${level * 100}%，自动执行打猎。`);
 	// 执行自动打猎
 	$("#fastHuntContainerCount").click()
 	return true;
