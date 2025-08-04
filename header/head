@@ -2,13 +2,12 @@
 // @name         猫国建设者挂机插件
 // @namespace	https://github.com/jiang-ruo/moescript
 // @description 游戏《猫国建设者/喵国建设者/Kittens Game》网页自动化插件（就是外挂），可以在页面->选项->MoeScript中开启/关闭自动化功能
-// @version     0.14.6
+// @version     1.0.0
 // @author		jiang
 // @author      visnz
 // @match       https://likexia.gitee.io/cat-zh/*
 // @match		https://zhaolinxu.github.io/cat-zh/*
 // @match		https://lolitalibrary.com/maomao/*
-// @grant 		GM_addStyle
 // @license		GPL-3.0
 // 
 // ==/UserScript==
@@ -23,6 +22,4 @@
 // 下面是声明变量：
 // $ - jquery的简写 - 页面自带jquery，不知道原作者为什么要引入，这里将@require中的jquery移除，使用页面中的jquery
 // gamePage - 页面中自带的gamePage对象
-/* global $ */
-/* global gamePage */
 
