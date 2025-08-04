@@ -173,6 +173,7 @@ namespace operate {
 			moe.log.console(`资源【${resource}】不存在`);
 			return;
 		}
+		// TODO 检测按钮，如果按钮不存在，则进入工坊进行点击
 		$(`div.craft.${base.class} .${type}`).click();
 	}
 

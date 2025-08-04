@@ -7,7 +7,7 @@
     "build:sync": "tsc && vite build --watch --mode sync",
     "start:server": "node server.cjs"
   },
-  "node-version": "v22 // 本人在node22下开发，不代表node版本限制",
+  "node-version": "22",
   "engines": {},
   "keywords": [
     "猫国建设者",

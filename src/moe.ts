@@ -5,58 +5,100 @@ import { option as preOption, optionPanel } from "./view";
 
 declare var gamePage: Game;
 
+class Moe {
+
+	/**
+	 * 使用单例模式，因为gamePage对象只有一个。
+	 */
+	private static instance: Moe;
+
+	/**
+	 * 游戏在浏览器中缓存时使用的key
+	 */
+	public static readonly STORAGE_KEY = "com.nuclearunicorn.kittengame.plugin.moe";
+	/**
+	 * 该插件添加的所有样式，包括class和id，都会以该前缀开头
+	 */
+	public static readonly HTML_ELE_PREFIX = "moe-moescript-";
+
+	public static readonly LOG_PREFIX = "猫国建设者挂机插件: ";
+
+	/**
+	 * 只有游戏加载后，Moe对象才能被创建，所以创建Moe对象时等待的时间，等同于等待插件等待游戏加载的时间
+	 * @param waitTime 创建Moe对象时等待的时间
+	 * @returns 
+	 */
+	static async getInstance(waitTime: number): Promise<Moe | undefined> {
+		if(Moe.instance) return Moe.instance;
+		// 每次等待初始化的时间间隔，即间隔多久检查一次是否初始化完成
+		const frequency = 100;
+		const maxCount = waitTime / frequency;
+		let result = false;
+		for(let i = 0; i < maxCount && !result; i++) {
+			try {
+				result = !!gamePage;
+			} catch(e) {
+				await sleep(frequency);
+			}
+		}
+		if(!result) {
+			alert(`${Moe.LOG_PREFIX}检测到游戏未能成功初始化，插件将不会激活。想激活插件，请进入【选项】尝试手动激活。`);
+			return undefined;
+		}
+		// 初始化gamPage数据
+		for(const tab of gamePage.tabs) {
+			if(tab.visible) {
+				tab.domNode.click();
+				await sleep(50);
+			}
+		}
+		// 回到第一个tab
+		gamePage.bldTab.domNode.click();
+		Moe.instance = new Moe();
+		return Moe.instance;
+	}
+
+	private constructor() {}
+
+	get game(): Game {
+		return gamePage;
+	}
+	
+	/**
+	 * 打印日志
+	 * @param msg 
+	 * @param type 控制日志的输出位置，"game"表示输出到游戏日志中，"console"表示输出到控制台中，默认为"game"
+	 */
+	log(msg: string, type: "game" | "console" = "game"): void {
+		if(type === "game") {
+			this.game.console.msg(`${Moe.LOG_PREFIX}${msg}`);
+		} else if(type === "console") {
+			console.log(`${Moe.LOG_PREFIX}${msg}`);
+		} else {
+			throw new Error(`未知的日志类型: ${type}`);
+		}
+	}
+}
+
 namespace moe {
 
-	export const STORAGE_KEY = "com.nuclearunicorn.kittengame.plugin.moe";
+	export const STORAGE_KEY = Moe.STORAGE_KEY;
 	// 提供所有按钮组件的一个类进行统一控制
 	export const ALL_CLASS_NAME = "moe-moescript";
 
-	let init: boolean = false;
-
+	/**
+	 * 
+	 * @returns 
+	 * @deprecated
+	 */
 	export function game(): Game | undefined {
-		try {
-			waitInit();
-			return gamePage;
-		}catch(e) {
-			return undefined;
-		}
+		return gamePage;
 	}
+
 
 	/**
-	 * 返回gamePage对象是否已初始化
-	 * 包括gamePage对象已经成功加载，以及gamePage中的对象已经初始化
+	 * @deprecated
 	 */
-	export async function waitInit(): Promise<boolean> {
-		if(init) return true;
-		let g: Game | undefined = undefined;
-		// 尝试获取100次，
-		let counter = 0;
-		while(!g && counter < 100) {
-			try {
-				g = gamePage;
-			} catch(e) {
-				// 0.1秒后再次尝试获取gamePage对象
-				await sleep(100);
-				counter++;
-			}
-		}
-		if(!g) return false;
-		// 没报错说明gamePage对象已经加载完成，对其中的tab进行初始化
-		if(!init){
-			// 第一次加载出gamePage对象
-			// 切换交易页面，初始化交易对象
-			g.diplomacyTab.domNode.click();
-			await sleep(50);
-			// 切换到时间页，初始化<光阴似箭按钮>
-			g.timeTab.domNode.click()
-			await sleep(50);
-			// 切换回初始tab
-			g.bldTab.domNode.click();
-			init = true;
-		}
-		return true;
-	}
-
 	export namespace log {
 		let timer: boolean = false;
 		// 因为gamePage是在游戏加载完成后才会有的，如果在加载完成之前就打印日志，就先将日志保存在这里
@@ -98,7 +140,7 @@ namespace moe {
 			}
 		}
 
-		export const PREFIX = "猫国建设者挂机插件: ";
+		export const PREFIX = Moe.LOG_PREFIX;
 		/**
 		 * 打印在控制台中的日志
 		 * @param msg 
@@ -116,4 +158,4 @@ namespace moe {
 	
 }
 
-export { moe };
+export { moe, Moe };

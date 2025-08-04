@@ -1,5 +1,6 @@
 import { moe } from "./moe";
 import { GenerateType, MoeResourceInfo, TabEnum } from "./operate";
+import { hour, min, sec } from "./util/system";
 
 const options: {[key: string]: moe.option.OptionConfig} = {};
 
@@ -13,10 +14,6 @@ let verifyOptions = function(): boolean {
 }
 
 namespace option {
-
-    const sec = (s: number): number => s * 1000;
-    const min = (m: number): number => m * sec(60);
-    const hour = (h: number): number => h * min(60);
 
 
     /**
@@ -137,13 +134,6 @@ async function setEvent(isSet: boolean, option: option.OptionConfig): Promise<vo
 	try {
 		// 只执行一次
 		if(option.period === moe.option.Period.S0立即执行) {
-            let game = moe.game();
-            if(!game) await moe.waitInit();
-            game = moe.game();
-            if(!game) {
-                alert(`${moe.log.PREFIX}无法完成初始化，因为游戏在10s内未加载完成。请排查网络或禁用该插件`);
-                return;
-            }
             // game对象已加载;
             option.script(isSet, {...options}, {...config});
             return;

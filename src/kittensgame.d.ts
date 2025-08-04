@@ -3,9 +3,6 @@
  * 辅以网页中数据逆向。
  */
 
-interface Console {
-	msg: (msg: string) => void;
-}
 
 /**
  * https://github.com/nuclear-unicorn/kittensgame/blob/master/js/resources.js
@@ -50,46 +47,24 @@ interface ResourceInfo {
 	tag?: string;
 }
 
-interface ResourceManager {
-	resources: ResourceInfo[];
-	resourceMap: { [key: string]: ResourceInfo };
-}
-
-interface Village {
-	// 村庄领袖的信息
-	leader: any;
-	// 职业相关数据
-	jobNames: string[];
-	traits: any[];
-
-	// 
-	sim: {
-		// 储存了所有猫咪的数据
-		kittems: any[];
-		// 
-		maxKittens: number;
-	}
-
-	// 对应的是提拔小猫按钮
-	promoteKittens: () => void;
-}
-
 interface Tab {
 	[key: string]: any;
 	domNode: HTMLElement;
-}
-
-interface Race {
-	race: any;
+	visible: boolean;
 }
 
 interface DiplomacyTab extends Tab {
-	racePanels: Race[];
+	racePanels: Array<{
+		race: any;
+	}>;
 }
 
-interface Diplomacy {
-	trade: (race: Race) => void;
-	tradeAll: (race: Race) => void;
+interface workshopTab extends Tab {
+	craftBtns: Array<{
+		// 合成的资源名称
+		craftName: string;
+		domNode: HTMLElement;
+	}>;
 }
 
 declare class Game {
@@ -99,18 +74,48 @@ declare class Game {
 	 * false - 未暂停
 	 */
 	isPaused: boolean;
-	console: Console;
-	resPool: ResourceManager;
+	console: {
+		msg: (msg: string) => void;
+	};
+	resPool: {
+		resources: ResourceInfo[];
+		resourceMap: { [key: string]: ResourceInfo };
+	};
 	// 里面存放的是职业和每只猫咪的数据
-	village: Village;
+	village: {
+		// 村庄领袖的信息
+		leader: any;
+		// 职业相关数据
+		jobNames: string[];
+		traits: any[];
+	
+		// 
+		sim: {
+			// 储存了所有猫咪的数据
+			kittems: any[];
+			// 
+			maxKittens: number;
+		}
+	
+		// 对应的是提拔小猫按钮
+		promoteKittens: () => void;
+	};
+
 	// 里面存放的是工坊中的可升级项
 	workshop: any;
 
-	diplomacy: Diplomacy;
+	diplomacy: {
+		trade: (race: Race) => void;
+		tradeAll: (race: Race) => void;
+	};
+
+	tabs: Tab[];
 
 	// Tab
 	// 营火tab
 	bldTab: Tab;
+	// 工坊tab
+	workshopTab: workshopTab;
 	// 交易tab
 	diplomacyTab: DiplomacyTab;
 	// 时间Tab

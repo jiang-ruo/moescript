@@ -92,7 +92,47 @@ const buildHeaderFromIndex = (script: UserScript) => {
     if (script.nocompat) {
         result += '// @nocompat'.padEnd(padLen, ' ') + script.nocompat + '\n'
     }
+    if (script.license) {
+        result += `// @license ${script.license}\n`
+    }
     result += '// ==/UserScript==\n'
+
+
+
+    if (script.comment) {
+        result += '//\n'
+        function parseCommentString(comment: string): string {
+            // 检测是否包含换行符
+            if (comment.includes('\n')) {
+                return comment.split('\n')
+                .map(line => parseCommentString(line))
+                .join('\n');
+            } else {
+                // 去除左侧的空格后检测是否以//开始
+                if (comment.trimStart().startsWith('//')) {
+                    return comment.trimStart();
+                } else {
+                    return `// ${comment}`;
+                }
+            }
+        }
+        if (typeof script.comment === 'string') {
+            result += `${parseCommentString(script.comment)}\n`
+        } else {
+            script.comment.forEach(c => {
+                result += `${parseCommentString(c)}\n`
+            })
+        }
+    }
+    if (script.declares) {
+        if (typeof script.declares === 'string') {
+            result += `/* global ${script.declares} */\n`
+        } else {
+            script.declares.forEach(d => {
+                result += `/* global ${d} */\n`
+            })
+        }
+    }
 
     return result
 }
