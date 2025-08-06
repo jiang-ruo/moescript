@@ -3,10 +3,14 @@
  * @time 2025.01.07
  * @title
  */
-
+import { getLogger } from "../util/logger";
+const log = getLogger("option/观测天空", "console");
+const moe = getLogger("option/观测天空", "moe");
 import { Period, RadioOption } from "../view";
+import { gameObj } from "../moe";
 
 class 观测天空 extends RadioOption {
+	#observe?: MutationObserver;
 	index = 1;
 	panel = "基本";
 	name = "自动观测天文现象";
@@ -15,20 +19,63 @@ class 观测天空 extends RadioOption {
 		deactivate: "停止自动观测天空"
 	};
 	flag = "观测天空";
-	script(): Promise<boolean> {
-		throw new Error("Method not implemented.");
+	/**
+	 * 选项开启时，执行的事件。
+	 */
+	#activate(): void {
+		if(this.#observe) return;
+		this.#observe = new MutationObserver((mutations) => {
+			// mutations只可能为1
+			if(mutations.length === 0) {
+				log.warn("$('#observeButton') MutationObserver没有检测到任何变化!!!");
+			} else {
+				if(mutations.length > 1) {
+					log.info(`$('#observeButton') mutations数量: ${mutations.length}`);
+					moe.error("异常情况，mutatioin大于1，请注意检查")
+					log.info("mutation:", mutations);
+				}
+				const mutation = mutations[0];
+				if(mutation.type === "childList" && mutation.addedNodes.length > 0) {
+					const game = gameObj();
+					if(!game.calendar.observeBtn){
+						moe.error("脚本异常，为检测到观测天空按钮")
+					} else {
+						// 延迟2s进行观测天空
+						setTimeout(() => {
+							// 节点添加变化
+							moe.debug(`检测到天空中出现一种罕见的天文现象，自动进行“观测天空”操作`);
+							game.calendar.observeHandler();
+						}, 2000);
+					}
+				}
+			}
+		});
+			
+		// 开始观察
+		this.#observe.observe($('#observeButton')[0], {
+			childList: true,      // 监听子节点变化
+			subtree: false,       // 不监听子节点的子节点
+			attributes: false,    // 不监听属性变化
+			characterData: false  // 不监听文本内容变化
+		});
+	}
+	html(activate: boolean): string {
+		if(activate) this.#activate();
+		return super.html(activate);
 	};
 	bind(callback: (activate: boolean) => void): void {
 		super.bind((activate: boolean) => {
 			callback(activate);
 			if(activate) {
-				alert("激活!");
+				this.#activate();
 			} else {
-				alert("停用!");
+				this.#observe?.disconnect();
+				this.#observe = undefined;
 			}
 		});
 	};
-	period?: Period | undefined;
+	period?: Period;
+	script?: () => Promise<boolean>;
 }
 const option = new 观测天空();
 

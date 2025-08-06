@@ -4,7 +4,7 @@
  * @title 日志模块
  */
 import {Game} from "../kittensgame";
-declare const gamePage: Game;
+declare const game: Game;
 
 enum LogLevel {
 	none, // 无日志
@@ -115,15 +115,15 @@ class MoeLog implements Logger<(msg: string, noBullet?: boolean) => void> {
 	}
 	error(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.error) return;
-		gamePage.msg(msg, "alert", LOG_TAG, noBullet);
+		game.msg(msg, "alert", LOG_TAG, noBullet);
 	}
 	warn(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.warn) return;
-		gamePage.msg(msg, "important", LOG_TAG, noBullet);
+		game.msg(msg, "important", LOG_TAG, noBullet);
 	}
 	info(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.info) return;
-		gamePage.msg(msg, "default", LOG_TAG, noBullet);
+		game.msg(msg, "default", LOG_TAG, noBullet);
 	}
 	http(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.http) return;
@@ -135,11 +135,11 @@ class MoeLog implements Logger<(msg: string, noBullet?: boolean) => void> {
 	}
 	debug(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.debug) return;
-		gamePage.msg(msg, "notice", LOG_TAG, noBullet);
+		game.msg(msg, "notice", LOG_TAG, noBullet);
 	}
 	silly(msg: string, noBullet: boolean = false): void {
 		if (this.#level < LogLevel.silly) return;
-		gamePage.msg(msg, "urgent", LOG_TAG, noBullet);
+		game.msg(msg, "urgent", LOG_TAG, noBullet);
 	}
 }
 

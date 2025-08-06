@@ -8,6 +8,7 @@ const log = getLogger("view", "console");
 const moe = getLogger("view", "moe");
 import {NAME} from "./moe"
 import { hour, min, sec } from "./util/time";
+import { setting } from "./store";
 
 /**
  * 表示运行周期
@@ -21,7 +22,6 @@ export enum Period {
 	T10M = min(10),
 	T1H = hour(1),
 }
-
 
 export abstract class Option {
 	static ALL_CLASS = "moe-moescript";
@@ -71,18 +71,19 @@ export abstract class Option {
 	abstract bind(callback: (activate: boolean) => void): void;
 
 	/**
+	 * 运行周期
+	 * 不存在运行周期时，不做任何操作
+	 */
+	abstract period?: Period;
+
+	/**
+	 * period存在，则script必须存在
 	 * 每个周期执行的事件
 	 * @param options 所有选项的字典，可以对OptionConfig进行修改但是无法对字典本身进行修改
 	 * @param config 选项的启用情况，无法修改。
 	 * @returns 反馈是否执行了操作，返回true，代表本次循环执行了操作
 	 */
-	abstract script():  Promise<boolean>;
-
-	/**
-	 * 运行周期
-	 * 不存在运行周期时，不做任何操作
-	 */
-	abstract period?: Period;
+	abstract script?: () => Promise<boolean>;
 }
 
 export abstract class RadioOption extends Option {
@@ -197,16 +198,15 @@ export namespace view {
 				flags.push(opt.flag);
 			}
 
-			// TODO 后续读取localStorage中的值，将初始状态传入html中
-			const html = opt.html(false);
+			const html = opt.html(setting.flag(opt.flag));
 			moeTab.append(html);
 			opt.bind((activate: boolean) => {
-				// TODO 根据输入的activate状态，设置localStorage中的值
 				if(activate) {
 					moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
 				} else {
 					moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
 				}
+				setting.set(opt.flag, activate);
 			});
 			// TODO 根据period设置组件运行周期
 		}

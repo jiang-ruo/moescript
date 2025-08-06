@@ -8,10 +8,11 @@ const log = getLogger("moe");
 import {Game} from "./kittensgame";
 import {view} from "./view";
 import { option } from "./loader";
+import { setting } from "./store";
 /// <reference types="./window.d.ts" />
 
 
-declare const gamePage: Game;
+declare const game: Game;
 declare const initGame: () => void;
 
 const NAME = "喵喵插件~";
@@ -24,6 +25,8 @@ class Moe {
 		view.init();
 		log.info("加载可执行操作。")
 		const options = option.load();
+		// 初始化配置项
+		setting.init(options);
 		view.addOptions(options);
 	}
 
@@ -68,4 +71,8 @@ async function createMoe(): Promise<Moe> {
 	});
 }
 
-export {NAME, createMoe}
+function gameObj() {
+	return game;
+}
+
+export {NAME, createMoe, gameObj}
