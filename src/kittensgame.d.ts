@@ -10,14 +10,264 @@
  */
 
 /**
- * https://github.com/nuclear-unicorn/kittensgame/blob/master/js/resources.js
+ * 游戏源码js/science.js
  */
+type TechName =
+// 基础科技
+| "calendar"
+| "agriculture" 
+| "archery"
+| "mining"
+| "metal"
+| "animal"
+| "brewery"  // 已废弃，不再使用
+
+// 文明科技
+| "civil"
+| "math"
+| "construction"
+| "engineering"
+| "currency"
+| "writing"
+| "philosophy"
+| "machinery"
+| "steel"
+| "theology"
+
+// 天文科技
+| "astronomy"
+| "navigation"
+| "architecture"
+
+// 物理科技
+| "physics"
+| "metaphysics"
+| "chemistry"
+| "acoustics"
+| "drama"
+| "archeology"
+| "electricity"
+
+// 生物科技
+| "biology"
+| "biochemistry"
+| "genetics"
+
+// 工业科技
+| "industrialization"
+| "mechanization"
+| "metalurgy"
+| "combustion"
+| "ecology"
+| "electronics"
+| "robotics"
+| "ai"
+
+// 密码学科技
+| "quantumCryptography"
+| "blackchain"
+
+// 核能科技
+| "nuclearFission"
+| "rocketry"
+| "oilProcessing"
+| "sattelites"
+| "orbitalEngineering"
+| "thorium"
+
+// 地质科技
+| "exogeology"
+| "advExogeology"
+
+// 纳米科技
+| "nanotechnology"
+| "superconductors"
+| "antimatter"
+| "terraformation"
+| "hydroponics"
+| "exogeophysics"
+
+// 粒子物理科技
+| "particlePhysics"
+| "dimensionalPhysics"
+| "artificialGravity"
+
+// 时间科技
+| "chronophysics"
+| "tachyonTheory"
+
+// 神秘科技
+| "cryptotheology"
+| "voidSpace"
+| "paradoxalKnowledge";
+
+// 科技分类
+// export const TECH_CATEGORIES = {
+// 	BASIC: ["calendar", "agriculture", "archery", "mining", "metal", "animal"] as const,
+// 	CIVILIZATION: ["civil", "math", "construction", "engineering", "currency", "writing", "philosophy", "machinery", "steel", "theology"] as const,
+// 	ASTRONOMY: ["astronomy", "navigation", "architecture"] as const,
+// 	PHYSICS: ["physics", "metaphysics", "chemistry", "acoustics", "drama", "archeology", "electricity"] as const,
+// 	BIOLOGY: ["biology", "biochemistry", "genetics"] as const,
+// 	INDUSTRIAL: ["industrialization", "mechanization", "metalurgy", "combustion", "ecology", "electronics", "robotics", "ai"] as const,
+// 	CRYPTOGRAPHY: ["quantumCryptography", "blackchain"] as const,
+// 	NUCLEAR: ["nuclearFission", "rocketry", "oilProcessing", "sattelites", "orbitalEngineering", "thorium"] as const,
+// 	GEOLOGY: ["exogeology", "advExogeology"] as const,
+// 	NANOTECH: ["nanotechnology", "superconductors", "antimatter", "terraformation", "hydroponics", "exogeophysics"] as const,
+// 	PARTICLE_PHYSICS: ["particlePhysics", "dimensionalPhysics", "artificialGravity"] as const,
+// 	TEMPORAL: ["chronophysics", "tachyonTheory"] as const,
+// 	MYSTICAL: ["cryptotheology", "voidSpace", "paradoxalKnowledge"] as const
+//   } as const;
+
+interface ScienceInfo {
+	/**
+	 * 英文名，唯一值
+	 */
+	name: TechName;
+	/**
+	 * 显示在面板上的科技名称
+	 */
+	label: string;
+	/**
+	 * 科技的详细描述
+	 */
+	description: string;
+	/**
+	 * 科技效果的描述
+	 */
+	effectDesc: string;
+	/**
+	 * 研究该科技所需的资源
+	 * {name: 资源名, val: 数量}
+	 */
+	prices: Array<{name: string, val: number}>;
+	/**
+	 * 升级该科技后解锁的内容
+	 * 包含的内容:
+	 * 		tabs: 解锁的标签页
+	 * 		tech: 解锁的科技
+	 * 		buildings: 解锁的建筑
+	 * 		jobs: 解锁的职业
+	 * 		upgrades: 解锁的升级
+	 * 		policies: 解锁的政策
+	 * 		crafts: 解锁的制造品
+	 * 		stages: 解锁的建筑阶段
+	 * 		zebraUpgrades: 解锁的斑马升级
+	 * 		challenges: 解锁的挑战
+	 * 		voidSpace: 解锁的虚空空间内容
+	 * 		chronoforge: 解锁的时间锻造内容
+	 */
+	unlocks: Array<{
+		tabs?: string[];
+		tech?: TechName[];
+		buildings?: string[];
+		jobs?: string[];
+		upgrades?: string[];
+		policies?: string[];
+		crafts?: string[];
+		stages?: Array<{bld: string; stage: number}>;
+		zebraUpgrades?: string[];
+		challenges?: string[];
+		voidSpace?: string[];
+		chronoforge?: string[];
+	  }>;
+	/**
+	 * 科技是否已解锁
+	 * 默认为false(calender默认为true)
+	 */
+	unlocked: boolean;
+	/**
+	 * 科技是否已研究
+	 * 默认为false
+	 */
+	researched: boolean;
+}
+
+/**
+ * 游戏源码js/resources.js
+ */
+type ResourceName = 
+  // 基础资源
+  | "catnip"
+  | "wood"
+  | "minerals"
+  | "coal"
+  | "iron"
+  | "titanium"
+  | "gold"
+  | "oil"
+  | "uranium"
+  | "unobtainium"
+  
+  // 临时资源
+  | "antimatter"
+  | "manpower"
+  | "science"
+  | "culture"
+  | "faith"
+  | "kittens"
+  | "zebras"
+  | "starchart"
+  | "temporalFlux"
+  | "gflops"
+  | "hashrates"
+  
+  // 稀有资源
+  | "furs"
+  | "ivory"
+  | "spice"
+  | "unicorns"
+  | "alicorn"
+  | "necrocorn"
+  | "tears"
+  | "karma"
+  
+  // 特殊资源
+  | "paragon"
+  | "burnedParagon"
+  | "timeCrystal"
+  | "sorrow"
+  
+  // 异域资源
+  | "relic"
+  | "void"
+  | "elderBox"
+  | "wrappingPaper"
+  | "blackcoin"
+  | "bloodstone"
+  | "tMythril"
+  
+  // 制作资源
+  | "beam"
+  | "slab"
+  | "plate"
+  | "steel"
+  | "concrate"
+  | "gear"
+  | "alloy"
+  | "eludium"
+  | "scaffold"
+  | "ship"
+  | "tanker"
+  | "kerosene"
+  | "parchment"
+  | "manuscript"
+  | "compedium"
+  | "blueprint"
+  | "thorium"
+  | "megalith";
+
 interface ResourceInfo {
-	// 资源名称(英文)，资源的唯一值
-	name: string;
-	// 显示在面板上的资源名称
+	/**
+	 * 资源名称(英文)，资源的唯一值
+	 */
+	name: ResourceName;
+	/**
+	 * 显示在面板上的资源名称
+	 */
 	title: string;
-	// 资源类型
+	/**
+	 * 资源类型
+	 */
 	type: "common" | "uncommon" | "rare" | "exotic";
 
 	isHidden : boolean;
@@ -31,25 +281,36 @@ interface ResourceInfo {
 	value: number;
 
 	visible?: boolean;
+	// 是否可以通过工作坊制作
 	craftable?: boolean;
+	// 是否为临时资源
 	transient?: boolean;
+	// 特殊显示标记
 	display?: boolean;
 	// 字体颜色
 	color?: string;
 	description?: string;
 
+	// 是否每tick计算产量
 	calculatePerTick?: boolean;
+	// 是否每天计算产量
 	calculatePerDay?: boolean;
+	// 是否同时按tick和天计算
 	calculatePerTickAndDay?: boolean;
+	// 是否每年计算产量
 	calculateOnYear?: boolean;
 
+	// AI是否可以销毁此资源
 	aiCanDestroy?: boolean;
+	// 是否不可退款
 	isNotRefundable?: boolean;
-	// 没细究过，不知道干啥的
+	// 判断是否可退款
 	isRefundable?: (game: Game) => any; // 或根据项目实际类型调整
 
+	// 是否在游戏重置时保留
 	persists?: boolean;
-	tag?: string;
+	// 资源标签
+	tag?: "baseMetal" | "metallurgist" | "chemist";
 }
 
 interface Tab {
@@ -81,6 +342,10 @@ declare class Game {
 	 */
 	isPaused: boolean;
 	/**
+	 * 切换暂停状态
+	 */
+	togglePause(): void;
+	/**
 	 * 在页面上输出日志
 	 * @param message 
 	 * @param type 日志类型
@@ -108,11 +373,38 @@ declare class Game {
 		 */
 		observeHandler: () => void;
 	};
+	/**
+	 * 科学相关的数据
+	 */
+	science: {
+		/**
+		 * 科技的所有数据
+		 */
+		metaCache: ScienceInfo[];
+		/**
+		 * 获取metaCache中的单个科技
+		 * @param name 
+		 */
+		get(name: TechName): ScienceInfo;
+	}
+
+	time: {
+		/**
+		 * getter - 游戏当前是否处于加速状态
+		 * setter - 开启/关闭加速
+		 */
+		isAccelerated: boolean;
+	}
 
 	resPool: {
 		resources: ResourceInfo[];
 		resourceMap: { [key: string]: ResourceInfo };
+		/**
+		 * 获取resourceMap的单个资源
+		 */
+		get(name: ResourceName): ResourceInfo;
 	};
+
 	// 里面存放的是职业和每只猫咪的数据
 	village: {
 		// 村庄领袖的信息
@@ -154,5 +446,5 @@ declare class Game {
 	timeTab: Tab;
 }
 
-export { Game, ResourceInfo };
+export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName };
 

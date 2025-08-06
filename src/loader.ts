@@ -7,10 +7,12 @@
 // const log = getLogger("loader");
 import { Option } from "./view";
 import 观测天空 from "./option/观测天空";
+import 光阴似箭 from "./option/光阴似箭";
 
 export namespace option {
 	const options: Option[] = [
-		观测天空
+		观测天空,
+		光阴似箭
 	];
 
 	export function load(): Option[] {

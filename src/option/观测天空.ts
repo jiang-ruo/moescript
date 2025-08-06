@@ -12,15 +12,16 @@ import { gameObj } from "../moe";
 class 观测天空 extends RadioOption {
 	#observe?: MutationObserver;
 	index = 1;
-	panel = "基本";
+	panel = "杂项";
 	name = "自动观测天文现象";
+	condition = undefined;
 	description = { 
 		activate: "出现天文事件时将会自动观测天空",
 		deactivate: "停止自动观测天空"
 	};
 	flag = "观测天空";
 	/**
-	 * 选项开启时，执行的事件。
+	 * 选项开启时，进行事件绑定。
 	 */
 	#activate(): void {
 		if(this.#observe) return;

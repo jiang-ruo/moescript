@@ -9,6 +9,7 @@ const moe = getLogger("view", "moe");
 import {NAME} from "./moe"
 import { hour, min, sec } from "./util/time";
 import { setting } from "./store";
+import { TechName } from "./kittensgame";
 
 /**
  * 表示运行周期
@@ -29,9 +30,6 @@ export abstract class Option {
 	static ID_PREFIX = "moe-";
 
 	/**
-	 * 提供两种选项的排序方式一种是按照游戏进度排序(index)，一种是按照选项类型进行排序(panel)
-	 */
-	/**
 	 * 控制选项的顺序，越小越靠前
 	 */
 	abstract index: number;
@@ -43,6 +41,12 @@ export abstract class Option {
 	 * 选项名称
 	 */
 	abstract name: string;
+	/**
+	 * 显示当前选项的条件
+	 */
+	abstract condition?: {
+		science?: TechName[];
+	}
 
 	/**
 	 * 对当前选项的功能描述
@@ -90,7 +94,7 @@ export abstract class RadioOption extends Option {
 	html(activate: boolean): string {
 		return `
 			<label style="white-space:nowrap; cursor: pointer; display: inline-block;">
-				<input class="${Option.ALL_CLASS}" id="${Option.ID_PREFIX}${this.flag}" type="checkbox" style="display:inline" ${activate ? 'checked' : ''}>
+				<input id="${Option.ID_PREFIX}${this.flag}" type="checkbox" style="display:inline" ${activate ? 'checked' : ''}>
 				<span>${this.name}</span>
 			</label>`;
 	}
@@ -199,7 +203,7 @@ export namespace view {
 			}
 
 			const html = opt.html(setting.flag(opt.flag));
-			moeTab.append(html);
+			moeTab.append(`<p class="${Option.ALL_CLASS}">${html}</p>`);
 			opt.bind((activate: boolean) => {
 				if(activate) {
 					moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
