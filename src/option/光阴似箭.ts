@@ -4,10 +4,11 @@
  * @title
  */
 import { getLogger } from "../util/logger";
+const log = getLogger("option/光阴似箭", "console");
 const moe = getLogger("option/光阴似箭", "moe");
 import { TechName } from "../kittensgame";
 import { Moe } from "../moe";
-import { RadioOption } from "../view";
+import { RadioOption } from "./class/Radio";
 
 class 光阴似箭 extends RadioOption {
 	index?: number;

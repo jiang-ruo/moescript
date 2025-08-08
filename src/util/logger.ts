@@ -96,7 +96,7 @@ class ConsoleLog implements Logger<(...logs: any) => void> {
 	}
 	debug(...logs: any): void {
 		if (this.#level < LogLevel.debug) return;
-		console.debug(...logs);
+		console.debug(LOG_PREFIX, ...logs);
 	}
 	silly(...logs: any): void {
 		if (this.#level < LogLevel.silly) return;

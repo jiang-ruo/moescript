@@ -6,7 +6,7 @@
 import { getLogger } from "../util/logger";
 const log = getLogger("option/观测天空", "console");
 const moe = getLogger("option/观测天空", "moe");
-import { RadioOption } from "../view";
+import { RadioOption } from "./class/Radio";
 import { Moe } from "../moe";
 
 class 观测天空 extends RadioOption {
@@ -31,24 +31,31 @@ class 观测天空 extends RadioOption {
 			if(mutations.length === 0) {
 				log.warn("$('#observeButton') MutationObserver没有检测到任何变化!!!");
 			} else {
-				if(mutations.length > 1) {
+				if(mutations.length > 2) {
 					log.info(`$('#observeButton') mutations数量: ${mutations.length}`);
-					// TODO 检查mutations，找出其中的addedNodes.length > 0的mutation
-					moe.error("异常情况，mutatioin大于1，请注意检查")
+					moe.error("异常情况，mutatioin大于2，请注意检查")
 					log.info("mutation:", mutations);
 				}
-				const mutation = mutations[0];
-				if(mutation.type === "childList" && mutation.addedNodes.length > 0) {
-					const game = Moe.getInstance().game;
-					if(!game.calendar.observeBtn){
-						moe.error("脚本异常，为检测到观测天空按钮")
-					} else {
-						// 延迟2s进行观测天空
-						setTimeout(() => {
-							// 节点添加变化
-							moe.debug(`检测到天空中出现一种罕见的天文现象，自动进行“观测天空”操作`);
-							game.calendar.observeHandler();
-						}, 2000);
+				for (const mutation of mutations) {
+					if(mutation.type === "childList") {
+						const length = mutation.addedNodes.length;
+						if(length > 0) {
+							if(length > 1) {
+								moe.error("异常情况，addNodes数量大于1");
+								log.info("mutation: ", mutation);
+							}
+							const game = Moe.getInstance().game;
+							if(!game.calendar.observeBtn){
+								moe.error("脚本异常，为检测到观测天空按钮")
+							} else {
+								// 延迟2s进行观测天空
+								setTimeout(() => {
+									// 节点添加变化
+									moe.debug(`检测到天空中出现一种罕见的天文现象，自动进行“观测天空”操作`);
+									game.calendar.observeHandler();
+								}, 2000);
+							}
+						}
 					}
 				}
 			}

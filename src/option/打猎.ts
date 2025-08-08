@@ -8,9 +8,11 @@ import { getLogger } from "../util/logger";
 const log = getLogger("option/打猎", "console");
 const moe = getLogger("option/打猎", "moe");
 import { TechName } from "../kittensgame";
-import { SelectOption, Option } from "../view";
+import { Option } from "../view";
 import { timeobj } from "../util/time";
 import { Moe } from "../moe";
+import { SelectComponent, SelectConfig } from "./component/Select";
+import { NumInputComponent } from "./component/NumInput";
 
 class 打猎Description {
 	#selected: () => string | undefined;
@@ -42,7 +44,7 @@ type ActivateType = {
 	 * 选中的打猎方式
 	 * "threshold" | "number"
 	 */
-	select?: string;
+	select?: "threshold" | "number";
 	/**
 	 * 设置的数值
 	 * - 当选中"threshold"时，表示喵力阈值百分比
@@ -61,7 +63,7 @@ type ActivateType = {
 	lastNumber?: number;
 };
 
-const DEFAULT_ACTIVATE: ActivateType = Object.freeze({
+const DEFAULT_ACTIVATE = Object.freeze({
 	activate: false,
 	lastThreshold: 95,
 	lastNumber: 1,
@@ -70,7 +72,7 @@ const DEFAULT_ACTIVATE: ActivateType = Object.freeze({
 /**
  * // TODO 添加指定打猎次数功能
  */
-class 打猎 extends SelectOption {
+class 打猎 implements Option {
 	index?: number;
 	panel = "杂项";
 	name: string = "自动打猎";
@@ -79,75 +81,61 @@ class 打猎 extends SelectOption {
 		science: ["archery"] as TechName[]
 	};
 	flag: string = "打猎";
-
-	#config: ActivateType = {activate: false};
-	description = new 打猎Description(() => this.#config?.select, () => this.#config?.val);
-	options: { value: string; name: string; }[] = [
+	#options: { value: string; name: string; }[] = [
 		{ value: "threshold", name: "按喵力阈值" },
 		{ value: "number", name: "按打猎次数" }
 	];
-	#inputContainer = `<span id="${Option.ID_PREFIX}${this.flag}-val" style="margin-left:4px;"></span>`;
+
+	#select: SelectComponent;
+	#numInput?: NumInputComponent;
+	constructor() {
+		this.#select = new SelectComponent(this.flag, this.#options, this.name);
+	}
+
+	#config: ActivateType = {activate: false};
+	description = new 打猎Description(() => this.#config?.select, () => this.#config?.val);
+	#getNumInput(): NumInputComponent | undefined {
+		if(!this.#config.activate) return;
+		// 当selected为threshold时，取值为1-100
+		// 当selected为number时，取值为>0
+		if(this.#config.select === "threshold") {
+			return new NumInputComponent(this.flag, {min: 1, max: 100, step: 1});
+		} else if(this.#config.select === "number") {
+			return new NumInputComponent(this.flag, {min: 1, step: 1});
+		}
+		return;
+	}
 	html(activate?: ActivateType): string {
 		log.debug("打猎.html:activate参数:", activate);
 		this.#config = activate ? JSON.parse(JSON.stringify(activate)) : JSON.parse(JSON.stringify(DEFAULT_ACTIVATE));
 		
-		const html = super.html(activate);
-
-		return html + this.#inputContainer;
+		const selectHtml = this.#select.html(this.#config as SelectConfig);
+		this.#numInput = this.#getNumInput();
+		return `${selectHtml}<span id="${Option.ID_PREFIX}${this.flag}-numinput" style="margin-left:4px;"></span>`;
 	};
 	/**
 	 * 根据选择事件修改inputHtml
 	 */
-	#select(callback: (activate: ActivateType) => void): void {
+	#numInputEvent(callback: (activate: ActivateType) => void): void {
 		// 清空inputContainer
-		$(`#${Option.ID_PREFIX}${this.flag}-val`).empty();
+		const dom = $(`#${Option.ID_PREFIX}${this.flag}-numinput`);
+		dom.empty();
+		this.#numInput = this.#getNumInput();
 		if(!this.#config.activate) return;
 
 		log.debug("渲染打猎数字框，配置: ", this.#config)
-		// 在html后添加一个数字输入框，根据activate?.activate设置其激活状态。
+		// 在html后添加一个数字输入框
 		// 根据activate?.val设置其值
-		// 当selected为threshold时，取值为1-100
-		// 当selected为number时，取值为>0
-		const inputMin = 1;
-		const inputMax = this.#config.select === "threshold" ? 100 : "";
-		const inputStep = 1;
-		const inputValue = this.#config.val!.toString();
-		const inputPlaceholder = this.#config.select === "threshold" ? "1-100" : "≥1";
-		const range = this.#config.select === "threshold" ? `[${inputMin}, ${inputMax}]` : `[${inputMin}, +∞]`;
-
-		const inputHtml = `
-			<input 
-				type="number"
-				style="width:60px; margin-left:8px;" 
-				min="${inputMin}" 
-				${inputMax ? `max="${inputMax}"` : ""} 
-				step="${inputStep}" 
-				value="${inputValue}" 
-				placeholder="${inputPlaceholder}" 
-			>${range}
-		`;
-		$(`#${Option.ID_PREFIX}${this.flag}-val`).html(inputHtml);
+		dom.html(this.#numInput!.html(this.#config.val));
 		// 给input元素绑定修改事件
-		$(`#${Option.ID_PREFIX}${this.flag}-val input`).on("change", (e) => {
-			log.debug("input change");
-			const value = $(e.target).val();
-			if(value === "") return;
-			const val = Number(value);
-			// 检测value是否在范围内
-			const isLegal = val >= inputMin && (inputMax ? val <= inputMax : true);
-			log.debug("isLegal:", isLegal);
-			log.debug("val:", val);
-			log.debug("inputMin:", inputMin);
-			log.debug("inputMax:", inputMax);
-			if(isLegal) {
-				this.#config.val = val;
-				callback(JSON.parse(JSON.stringify(this.#config)));
-			}
+		this.#numInput!.bind((val: number) => {
+			this.#config.val = val;
+			callback(JSON.parse(JSON.stringify(this.#config)));
 		});
 	}
 	bind(callback: (activate: ActivateType) => void): void {
-		this.#select(callback);
-		super.bind((activate: ActivateType) => {
+		this.#numInputEvent(callback);
+		this.#select.bind((status: SelectConfig) => {
 			// TODO 检查是否处于和平主义挑战（该挑战禁止打猎），如果是则进行提示。game.challenges.isActive("pacifism") === true
 			// 选项发生改变
 			// 判断之前的选项，并将val保存到历史值中
@@ -157,22 +145,22 @@ class 打猎 extends SelectOption {
 				this.#config.lastNumber = this.#config.val;
 			}
 			// 更新select和value数据
-			if(!activate.activate) {
+			if(!status.activate) {
 				delete this.#config.select;
 			} else {
-				if(activate.select === "threshold") {
+				if(status.select === "threshold") {
 					this.#config.val = this.#config.lastThreshold;
-				} else if(activate.select === "number") {
+				} else if(status.select === "number") {
 					this.#config.val = this.#config.lastNumber;
 				}
 			}
 			// 将activate的内容覆盖到this.#config
-			this.#config = {...this.#config, ...activate};
+			this.#config = {...this.#config, ...status} as ActivateType;
 			log.debug("打猎.bind:this.#config:", this.#config);
 			// 刷新inputContainer
-			this.#select(callback);
+			this.#numInputEvent(callback);
 			callback(JSON.parse(JSON.stringify(this.#config)));
-		})
+		});
 	}
 	period = timeobj.min(1);
 	/**

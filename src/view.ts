@@ -80,60 +80,11 @@ export abstract class Option {
 	abstract script?: () => boolean;
 }
 
-export abstract class RadioOption extends Option {
-	html(activate?: boolean): string {
-		return `
-			<label style="white-space:nowrap; cursor: pointer; display: inline-block;">
-				<input id="${Option.ID_PREFIX}${this.flag}" type="checkbox" style="display:inline" ${activate ? 'checked' : ''}>
-				<span>${this.name}</span>
-			</label>`;
-	}
-
-	bind(callback: (activate: boolean) => void): void {
-		$(`#${Option.ID_PREFIX}${this.flag}`).on('click', (e) => {
-			const activate = $(e.currentTarget).is(':checked');
-			callback(activate);
-		});
-	}
-}
-
-export abstract class SelectOption extends Option {
-	abstract options: Array<{value: string, name: string}>;
-	html(activate?: {activate: boolean, select?: string}): string {
-		const options = this.options;
-		let optHtml = "";
-		for(const option of options) {
-			const selected = activate?.activate && activate.select === option.value ? 'selected' : '';
-			optHtml += `<option value="${option.value}" ${selected}>${option.name}</option>`;
-		}
-		// 随机生成一个不再optins.value中的字符串
-		let falseValue = "";
-		do {
-			falseValue = Math.random().toString(36).substring(2, 15);
-		} while(options.some(option => option.value === falseValue));
-		return `
-			<span style="white-space:nowrap;">
-                <select id="${Option.ID_PREFIX}${this.flag}" style="display:inline">
-                    <option value="${falseValue}">--</option>
-                    ${optHtml}
-                </select>
-                <span>${this.name}</span>
-            </span>`;
-	}
-
-	bind(callback: (activate: {activate: boolean, select?: string}) => void): void {
-		$(`#${Option.ID_PREFIX}${this.flag}`).on('change', (e) => {
-			const selectElem = e.currentTarget as HTMLSelectElement;
-			const selectedIndex = selectElem.selectedIndex;
-			const select = selectElem.value;
-			// 如果选中的是第一个option，则返回{activate: false}
-			if (selectedIndex === 0) {
-				callback({activate: false});
-			} else {
-				callback({activate: true, select});
-			}
-		});
-	}
+export interface OptionComponent<T, H extends HTMLElement> {
+	data?: T;
+	html(status?: T): string;
+	dom: JQuery<H>;
+	bind(callback: (status: T) => void): void;
 }
 
 export namespace view {
