@@ -7,22 +7,9 @@ import { getLogger } from "./util/logger";
 const log = getLogger("view", "console");
 const moe = getLogger("view", "moe");
 import {NAME} from "./moe"
-import { hour, min, sec } from "./util/time";
+import { timeobj } from "./util/time";
 import { setting } from "./store";
-import { TechName } from "./kittensgame";
-
-/**
- * 表示运行周期
- */
-export enum Period {
-	T5S = sec(5),
-	T15S = sec(15),
-	T30S = sec(30),
-	T1M = min(1),
-	T5M = min(5),
-	T10M = min(10),
-	T1H = hour(1),
-}
+import { TabId, TechName } from "./kittensgame";
 
 export abstract class Option {
 	static ALL_CLASS = "moe-moescript";
@@ -32,7 +19,7 @@ export abstract class Option {
 	/**
 	 * 控制选项的顺序，越小越靠前
 	 */
-	abstract index: number;
+	abstract index?: number;
 	/**
 	 * 选项类型
 	 */
@@ -45,7 +32,10 @@ export abstract class Option {
 	 * 显示当前选项的条件
 	 */
 	abstract condition?: {
+		// 判断条件为 game.science.get("calendar").researched === true
 		science?: TechName[];
+		// 判断条件为 game.tabs.visible === true
+		tab?: TabId[];
 	}
 
 	/**
@@ -66,19 +56,19 @@ export abstract class Option {
 	 * @param activate 选项当前状态，true代表选项已激活
 	 * @returns 
 	 */
-	abstract html(activate: boolean): string;
+	abstract html(activate?: boolean | {activate: boolean}): string;
 	/**
 	 * 在向面板中添加选项后调用，用于绑定html的相关事件
 	 * @param callback 用于设置该选项flag的状态，当activate为true时，到达执行周期period后，执行script函数，如果period为空，则代表该选项已激活
 	 * @returns
 	 */
-	abstract bind(callback: (activate: boolean) => void): void;
+	abstract bind(callback: (activate: boolean | {activate: boolean}) => void): void;
 
 	/**
-	 * 运行周期
+	 * 运行周期，最小单位为秒
 	 * 不存在运行周期时，不做任何操作
 	 */
-	abstract period?: Period;
+	abstract period?: timeobj.Time;
 
 	/**
 	 * period存在，则script必须存在
@@ -87,11 +77,11 @@ export abstract class Option {
 	 * @param config 选项的启用情况，无法修改。
 	 * @returns 反馈是否执行了操作，返回true，代表本次循环执行了操作
 	 */
-	abstract script?: () => Promise<boolean>;
+	abstract script?: () => boolean;
 }
 
 export abstract class RadioOption extends Option {
-	html(activate: boolean): string {
+	html(activate?: boolean): string {
 		return `
 			<label style="white-space:nowrap; cursor: pointer; display: inline-block;">
 				<input id="${Option.ID_PREFIX}${this.flag}" type="checkbox" style="display:inline" ${activate ? 'checked' : ''}>
@@ -107,11 +97,50 @@ export abstract class RadioOption extends Option {
 	}
 }
 
+export abstract class SelectOption extends Option {
+	abstract options: Array<{value: string, name: string}>;
+	html(activate?: {activate: boolean, select?: string}): string {
+		const options = this.options;
+		let optHtml = "";
+		for(const option of options) {
+			const selected = activate?.activate && activate.select === option.value ? 'selected' : '';
+			optHtml += `<option value="${option.value}" ${selected}>${option.name}</option>`;
+		}
+		// 随机生成一个不再optins.value中的字符串
+		let falseValue = "";
+		do {
+			falseValue = Math.random().toString(36).substring(2, 15);
+		} while(options.some(option => option.value === falseValue));
+		return `
+			<span style="white-space:nowrap;">
+                <select id="${Option.ID_PREFIX}${this.flag}" style="display:inline">
+                    <option value="${falseValue}">--</option>
+                    ${optHtml}
+                </select>
+                <span>${this.name}</span>
+            </span>`;
+	}
+
+	bind(callback: (activate: {activate: boolean, select?: string}) => void): void {
+		$(`#${Option.ID_PREFIX}${this.flag}`).on('change', (e) => {
+			const selectElem = e.currentTarget as HTMLSelectElement;
+			const selectedIndex = selectElem.selectedIndex;
+			const select = selectElem.value;
+			// 如果选中的是第一个option，则返回{activate: false}
+			if (selectedIndex === 0) {
+				callback({activate: false});
+			} else {
+				callback({activate: true, select});
+			}
+		});
+	}
+}
+
 export namespace view {
 
 	let initialized = false;
 	//@ts-ignore
-	let optionContainer: Option[];
+	let optionContainer: readonly Option[];
 
 	export function init(): void {
 		/**
@@ -186,35 +215,92 @@ export namespace view {
 		initialized = true;
 	}
 
-	export function addOptions(options: Option[]): void {
+	/**
+	 * TODO 添加min定时器
+	 */
+	class ViewInterval {
+		#sec: {[key: string]: {time: number, opt: Option}} = {};
+		// #min: {[key: string]: Option[]} = {};
+
+		addOption(opt: Option): void {
+			if(!(opt.script && opt.period)) return;
+			this.#sec[opt.flag] = {time: opt.period.sec(), opt};
+		}
+
+		sec(): () => void {
+			return () => {
+				const flags = Object.keys(this.#sec);
+				for(const flag of flags){
+					const opt = this.#sec[flag];
+					if(!opt) continue;
+					opt.time--;
+					if(opt.time > 0) continue; // 如果时间未到，跳过
+					opt.time = opt.opt.period!.sec(); // 重置时间
+					opt.opt.script!(); // 执行脚本
+				}
+			}
+		}
+	}
+	export const optionInterval = new ViewInterval();
+
+	export function addOptions(options: readonly Option[]): ViewInterval {
 		if (!initialized) {
 			log.error("视图未初始化，请先调用view.init()");
 		}
 		
 		optionContainer = options;
 
-		const moeTab: JQuery<HTMLDivElement> = $('#moe-moeTab');
-		const flags: string[] = [];
+		// 对options进行分类和排序，按照panel分类，按照index排序
+		const optionMap: {[panel: string]: Option[]} = {};
 		for (const opt of options) {
-			if (flags.includes(opt.flag)) {
-				moe.error(`功能【${opt.name}】无法运行，存在同名缓存键: flag = ${opt.flag}`);
-			} else {
-				flags.push(opt.flag);
+			if (!optionMap[opt.panel]) {
+				optionMap[opt.panel] = [];
 			}
-
-			const html = opt.html(setting.flag(opt.flag));
-			moeTab.append(`<p class="${Option.ALL_CLASS}">${html}</p>`);
-			opt.bind((activate: boolean) => {
-				if(activate) {
-					moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
-				} else {
-					moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
-				}
-				setting.set(opt.flag, activate);
-			});
-			// TODO 根据period设置组件运行周期
+			optionMap[opt.panel].push(opt);
 		}
 
+		const moeTab: JQuery<HTMLDivElement> = $('#moe-moeTab');
+		const flags: {[key: string]: Option} = {};
+		for (const panel in optionMap) {
+			const opts = optionMap[panel].sort((a, b) => (a.index ?? 9999) - (b.index ?? 9999));
+
+			// 构造html
+			let optHtml = "";
+			for (const opt of opts) {
+				if (opt.flag in flags) {
+					moe.error(`功能【${opt.name}】无法运行，存在同名缓存键: flag = ${opt.flag}`);
+					continue; // 跳过重复的选项
+				} else {
+					flags[opt.flag] = opt; // 将选项添加到flags中
+				}
+
+				const sval = setting.flag(opt.flag);
+				log.debug(`选项【${opt.name}】的flag: ${opt.flag}，值:`, sval);
+				const html = opt.html(sval);
+				optHtml += `<p class="${Option.ALL_CLASS}">${html}</p>`;
+			}
+			moeTab.append(`<div>
+                <h4>${panel}</h4>
+                <div>
+                    ${optHtml}
+                </div>
+            </div>`)
+			log.debug(`选项面板${panel}的html代码为: ${optHtml}`)
+			// 绑定事件
+			for (const opt of Object.values(flags)) {
+				opt.bind((activate: boolean | {activate: boolean}) => {
+					if((typeof activate === "boolean") ? activate : activate.activate) {
+						moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
+					} else {
+						moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
+					}
+					setting.set(opt.flag, activate);
+				});
+				// 绑定定时器
+				optionInterval.addOption(opt);
+			}
+		}
+		return optionInterval;
 	}
 
 }

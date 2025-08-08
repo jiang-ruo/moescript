@@ -6,11 +6,11 @@
 import { getLogger } from "../util/logger";
 const moe = getLogger("option/光阴似箭", "moe");
 import { TechName } from "../kittensgame";
-import { gameObj } from "../moe";
-import { Period, RadioOption } from "../view";
+import { Moe } from "../moe";
+import { RadioOption } from "../view";
 
 class 光阴似箭 extends RadioOption {
-	index: number = 2;
+	index?: number;
 	panel: string = "时间";
 	name: string = "自动开启【光阴似箭】";
 	condition = {
@@ -22,29 +22,22 @@ class 光阴似箭 extends RadioOption {
 	};
 	flag: string = "光阴似箭";
 	/**
-	 * game对象原本的暂停/恢复函数
-	 */
-	#togglePause?: () => void;
-	/**
 	 * 选项开启时，进行事件绑定。
 	 */
 	#activate(): void {
-		if(this.#togglePause) return;
-		// 绑定暂停事件
-		const game = gameObj();
-		this.#togglePause = game.togglePause;
-		game.togglePause = () => {
-			this.#togglePause!.apply(game);
-			this.#run();
-		}
 		// 立刻尝试开启光阴似箭
 		this.#run();
+		// 注册暂停事件
+		Moe.getInstance().event.on.pause(this.flag, (isPaused: boolean) => {
+			this.#run();
+		});
+		// TODO 在导入游戏存档时，开启光阴似箭
 	}
 	/**
 	 * 执行加速功能
 	 */
 	#run(): void {
-		const game = gameObj();
+		const game = Moe.getInstance().game;
 		// 检查是否已研究日历科技
 		if(!game.science.get("calendar").researched) return;
 		// 检查是否处于未加速状态
@@ -67,17 +60,13 @@ class 光阴似箭 extends RadioOption {
 			if(activate) {
 				this.#activate();
 			} else {
-				// 关闭选项时，移除事件监听
-				if(this.#togglePause) {
-					const game = gameObj();
-					game.togglePause = this.#togglePause;
-					this.#togglePause = undefined;
-				}
+				// 关闭选项时，移除暂停事件监听
+				Moe.getInstance().event.off.pause(this.flag);
 			}
 		});
 	}
-	period?: Period | undefined;
-	script?: (() => Promise<boolean>) | undefined;
+	period = undefined;
+	script = undefined;
 	
 }
 

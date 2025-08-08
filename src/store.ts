@@ -3,6 +3,8 @@
  * @time 2025.08.06
  * @title
  */
+import { getLogger } from "./util/logger";
+const log = getLogger("store", "console");
 import { Option } from "./view";
 
 /**
@@ -11,14 +13,13 @@ import { Option } from "./view";
 const STORAGE_KEY = "com.nuclearunicorn.kittengame.plugin.moe";
 
 type ConfigType = {
-	sort: "index" | "panel";
-	flags: { [key: string]: boolean };
+	flags: { [key: string]: any };
 }
 
 class Setting {
-	private config: ConfigType = {sort: "index", flags: {}};
+	private config: ConfigType = {flags: {}};
 
-	init(options: Option[]): void {
+	init(options: readonly Option[]): void {
 		const configStr = localStorage.getItem(STORAGE_KEY);
 		this.config = configStr ? JSON.parse(configStr) : this.config;
 
@@ -37,24 +38,18 @@ class Setting {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(this.config));
 	}
 
-	get sort(): ConfigType["sort"] {
-		return this.config.sort;
+	/**
+	 * 
+	 * @param flag 
+	 * @returns undefined - 该flag未定义
+	 */
+	flag(flag: string): any | undefined {
+		return this.config.flags[flag];
 	}
 
-	set sort(value: ConfigType["sort"]) {
-		this.config.sort = value;
-	}
-
-	flag(flag: string): boolean {
-		return this.config.flags[flag] ?? false;
-	}
-
-	set(flag: string, value: boolean): void {
-		if(value) {
-			this.config.flags[flag] = true;
-		} else {
-			delete this.config.flags[flag];
-		}
+	set(flag: string, value: any): void {
+		this.config.flags[flag] = value;
+		log.debug(`设置选项 ${flag}:`, value);
 		this.#save();
 	}
 }

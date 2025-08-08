@@ -2,7 +2,7 @@
 // @name        喵喵插件~
 // @namespace	https://github.com/jiang-ruo/moescript
 // @description 游戏《猫国建设者/喵国建设者/Kittens Game》网页自动化插件（就是外挂），可以在页面->选项->MoeScript中开启/关闭自动化功能
-// @version     1.0.3
+// @version     1.0.4
 // @author		jiang
 // @author      visnz
 // @match       https://likexia.gitee.io/cat-zh/*

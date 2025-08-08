@@ -6,12 +6,11 @@
 import { getLogger } from "../util/logger";
 const log = getLogger("option/观测天空", "console");
 const moe = getLogger("option/观测天空", "moe");
-import { Period, RadioOption } from "../view";
-import { gameObj } from "../moe";
+import { RadioOption } from "../view";
+import { Moe } from "../moe";
 
 class 观测天空 extends RadioOption {
-	#observe?: MutationObserver;
-	index = 1;
+	index?: number;
 	panel = "杂项";
 	name = "自动观测天文现象";
 	condition = undefined;
@@ -20,6 +19,8 @@ class 观测天空 extends RadioOption {
 		deactivate: "停止自动观测天空"
 	};
 	flag = "观测天空";
+
+	#observe?: MutationObserver;
 	/**
 	 * 选项开启时，进行事件绑定。
 	 */
@@ -32,12 +33,13 @@ class 观测天空 extends RadioOption {
 			} else {
 				if(mutations.length > 1) {
 					log.info(`$('#observeButton') mutations数量: ${mutations.length}`);
+					// TODO 检查mutations，找出其中的addedNodes.length > 0的mutation
 					moe.error("异常情况，mutatioin大于1，请注意检查")
 					log.info("mutation:", mutations);
 				}
 				const mutation = mutations[0];
 				if(mutation.type === "childList" && mutation.addedNodes.length > 0) {
-					const game = gameObj();
+					const game = Moe.getInstance().game;
 					if(!game.calendar.observeBtn){
 						moe.error("脚本异常，为检测到观测天空按钮")
 					} else {
@@ -75,8 +77,8 @@ class 观测天空 extends RadioOption {
 			}
 		});
 	};
-	period?: Period;
-	script?: () => Promise<boolean>;
+	period = undefined;
+	script = undefined;
 }
 const option = new 观测天空();
 

@@ -200,14 +200,14 @@ type ResourceName =
   
   // 临时资源
   | "antimatter"
-  | "manpower"
+  | "manpower" // 喵力
   | "science"
   | "culture"
   | "faith"
   | "kittens"
   | "zebras"
   | "starchart"
-  | "temporalFlux"
+  | "temporalFlux" // 时间通量
   | "gflops"
   | "hashrates"
   
@@ -313,10 +313,369 @@ interface ResourceInfo {
 	tag?: "baseMetal" | "metallurgist" | "chemist";
 }
 
+type TabId = 
+| "Bonfire"      // 营火
+| "Village"      // 小村庄
+| "Science"      // 科学
+| "Workshop"     // 工坊
+| "Trade"        // 贸易
+| "Religion"     // 宗教
+| "Space"        // 太空
+| "Time"         // 时间
+| "Challenges"   // 挑战
+| "Achievements" // 成就
+| "Stats"        // 统计
+| "Nummon"		// 概览
+
 interface Tab {
 	[key: string]: any;
-	domNode: HTMLElement;
+	/**
+	 * html节点
+	 */
+	domNode?: HTMLElement;
+	/**
+	 * 是否可见
+	 */
 	visible: boolean;
+	/**
+	 * 唯一标识
+	 */
+	tabId: TabId;
+	/**
+	 * 显示在面板上的标签页名称
+	 */
+	tabName: string;
+}
+
+type EffectName = 
+  // 资源相关
+  | "catnipJobRatio"
+  | "catnipDemandWorkerRatioGlobal"
+  | "woodJobRatio"
+  | "manpowerJobRatio"
+  | "coalRatioGlobal"
+  | "coalRatioGlobalReduction"
+  | "oilReductionRatio"
+  
+  // 小猫相关
+  | "maxKittens"
+  | "maxKittensRatio"
+  | "simScalingRatio"
+  
+  // 时间相关
+  | "antimatterProduction"
+  | "temporalFluxProduction"
+  | "temporalFluxProductionChronosphere"
+  
+  // 杂项
+  | "observatoryRatio"
+  | "magnetoBoostRatio"
+  | "skillXP"
+  | "refineRatio"
+  | "craftRatio"
+  | "happiness"
+  | "unhappinessRatio"
+  | "tradeRatio"
+  | "standingRatio"
+  | "resStasisRatio"
+  | "beaconRelicsPerDay"
+  | "relicPerDay"
+  | "routeSpeed"
+  | "festivalRatio"
+  | "festivalArrivalRatio"
+  
+  // 能源相关
+  | "energyProduction"
+  | "energyConsumption"
+  | "energyProductionRatio"
+  | "energyConsumptionRatio"
+  | "energyConsumptionIncrease"
+  
+  // 生产相关
+  | "productionRatio"
+  | "magnetoRatio"
+  | "spaceRatio"
+  | "prodTransferBonus"
+  
+  // 星事件
+  | "starEventChance"
+  | "starAutoSuccessChance"
+  
+  // 工坊相关
+  | "lumberMillRatio"
+  | "barnRatio"
+  | "warehouseRatio"
+  | "acceleratorRatio"
+  | "harborRatio"
+  | "harborCoalRatio"
+  | "catnipMaxRatio"
+  | "hunterRatio"	// 派出猎人的增益
+  | "solarFarmRatio"
+  | "shipLimit"
+  | "hutPriceRatio"
+  | "coalSuperRatio"
+  | "smelterRatio"
+  | "calcinerRatio"
+  | "calcinerSteelRatio"
+  | "calcinerSteelCraftRatio"
+  | "calcinerSteelReactorBonus"
+  | "libraryRatio"
+  | "hydroPlantRatio"
+  | "spaceScienceRatio"
+  | "oilWellRatio"
+  | "unicornsGlobalRatio"
+  | "biofuelRatio"
+  | "cadBlueprintCraftRatio"
+  | "skillMultiplier"
+  | "masterSkillMultiplier"
+  | "uraniumRatio"
+  | "reactorEnergyRatio"
+  | "reactorThoriumPerTick"
+  | "starchartGlobalRatio"
+  | "satnavRatio"
+  | "broadcastTowerRatio"
+  | "cultureMaxRatio"
+  | "lunarOutpostRatio"
+  | "crackerRatio"
+  | "factoryRefineRatio"
+  | "timeRatio"
+  | "temporalParadoxVoid"
+  | "temporalParadoxDay"
+  | "temporalParadoxDayBonus"
+  | "unicornsRatioReligion"
+  | "riftChance"
+  | "ivoryMeteorChance"
+  | "ivoryMeteorRatio"
+  | "goldMaxRatio"
+  | "alicornChance"
+  | "tcRefineRatio"
+  | "corruptionRatio"
+  | "cultureMaxRatioBonus"
+  | "faithRatioReligion"
+  | "solarRevolutionLimit"
+  | "solarRevolutionRatio"
+  | "faithSolarRevolutionBoost"
+  | "relicRefineRatio"
+  | "blsLimit"
+  | "globalResourceRatio"
+  | "timeImpedance"
+  | "shatterTCGain"
+  | "rrRatio"
+  | "priceRatio"
+  | "kittenGrowthRatio"
+  | "t1CraftRatio"
+  | "t2CraftRatio"
+  | "t3CraftRatio"
+  | "t4CraftRatio"
+  | "t5CraftRatio"
+  | "queueCap"
+  
+  // 太空港相关
+  | "moonBaseStorageBonus"
+  | "planetCrackerStorageBonus"
+  | "cryostationStorageBonus"
+  
+  // 循环效果
+  | "spaceElevator-prodTransferBonus"
+  | "sattelite-starchartPerTickBaseSpace"
+  | "sattelite-observatoryRatio"
+  | "spaceStation-scienceRatio"
+  | "moonOutpost-unobtainiumPerTickSpace"
+  | "planetCracker-uraniumPerTickSpace"
+  | "hydrofracturer-oilPerTickAutoprodSpace"
+  | "researchVessel-starchartPerTickBaseSpace"
+  | "sunlifter-energyProduction"
+  | "cryostation-woodMax"
+  | "cryostation-mineralsMax"
+  | "cryostation-ironMax"
+  | "cryostation-coalMax"
+  | "cryostation-uraniumMax"
+  | "cryostation-titaniumMax"
+  | "cryostation-oilMax"
+  | "cryostation-unobtainiumMax"
+  | "spaceBeacon-starchartPerTickBaseSpace"
+  | "hydroponics-catnipRatio"
+  | "hrHarvester-energyProduction"
+  | "entangler-gflopsConsumption"
+  | "hrProgress"
+  
+  // AI相关
+  | "aiLevel"
+  | "gflopsConsumption"
+  | "hashrate"
+  | "nextHashLevelAt"
+  | "hashRateLevel"
+  | "corruptionBoostRatio"
+  | "corruptionBoostRatioChallenge"
+  | "bskSattelitePenalty"
+  | "blsCorruptionRatio"
+  | "baseMetalMaxRatio"
+  | "scienceMaxCompendia"
+  | "uplinkDCRatio"
+  | "uplinkLabRatio"
+  | "dataCenterAIRatio"
+  | "compendiaTTBoostRatio"
+  | "blackLibraryBonus"
+  | "solarFarmSeasonRatio"
+  | "tectonicBonus"
+  | "umbraBoostRatio"
+  | "eludiumAutomationBonus"
+  
+  // 热量相关
+  | "heatMax"
+  | "heatPerTick"
+  | "heatMaxExpansion"
+  
+  // 虚空相关
+  | "voidResonance"
+  | "terraformingMaxKittensRatio"
+  
+  // 政策效果 - 时代1
+  | "happinessKittenProductionRatio"
+  | "cultureFromManuscripts"
+  | "manuscriptParchmentCost"
+  | "manuscriptCultureCost"
+  
+  // 政策效果 - 时代2
+  | "rankLeaderBonusConversion"
+  | "boostFromLeader"
+  
+  // 政策效果 - 时代3
+  | "goldCostReduction"
+  | "factoryCostReduction"
+  | "logHouseCostReduction"
+  | "communismProductionBonus"
+  
+  // 政策效果 - 时代4
+  | "technocracyScienceCap"
+  
+  // 政策效果 - 时代5
+  | "aiCoreProductivness"
+  | "aiCoreUpgradeBonus"
+  | "blsProductionBonus"
+  | "leviathansEnergyModifier"
+  | "holyGenocideBonus"
+  
+  // 外交政策效果
+  | "tradeCatpowerDiscount"
+  | "tradeGoldDiscount"
+  | "zebraRelationModifier"
+  | "nonZebraRelationModifier"
+  | "sharedKnowledgeBonus"
+  | "culturalExchangeBonus"
+  | "embassyCostReduction"
+  | "onAHillCultureCap"
+  | "satelliteSynergyBonus"
+  | "globalRelationsBonus"
+  
+  // 哲学政策效果
+  | "luxuryDemandRatio"
+  | "breweryConsumptionRatio"
+  | "luxuryHappinessBonus"
+  | "rationalityBonus"
+  | "mysticismBonus"
+  | "festivalLuxuryConsumptionRatio"
+  | "consumableLuxuryHappiness"
+  | "hapinnessConsumptionRatio"
+  | "mintRatio"
+  
+  // 环境政策效果
+  | "environmentMineralBonus"
+  | "environmentWoodBonus"
+  | "environmentHappinessBonus"
+  | "environmentUnhappiness"
+  | "environmentFactoryCraftBonus"
+  | "coalPolicyRatio"
+  | "ironPolicyRatio"
+  | "titaniumPolicyRatio"
+  | "faithPolicyRatio"
+  | "unobtainiumPolicyRatio"
+  | "sciencePolicyRatio"
+  | "culturePolicyRatio"
+  | "mineralsPolicyRatio"
+  | "woodPolicyRatio"
+  | "goldPolicyRatio"
+  
+  // 挑战效果
+  | "springCatnipRatio"
+  | "summerSolarFarmRatio"
+  | "shatterCostReduction"
+  | "temporalPressCap"
+  | "heatEfficiency"
+  | "shatterCostIncreaseChallenge"
+  | "coldChance"
+  | "coldHarshness"
+  | "kittenLaziness"
+  | "shatterVoidCost"
+  | "challengeHappiness"
+  | "tradeKnowledge"
+  | "tradeKnowledgeRatio"
+  | "steamworksFakeBought"
+  | "embassyFakeBought"
+  | "policyFakeBought"
+  | "weaponEfficency"
+  | "cryochamberSupport"
+  | "arrivalSlowdown"
+  | "mausoleumBonus"
+  
+  // 契约效果
+  | "pactsAvailable"
+  | "kittensKarmaPerMinneliaRatio"
+  | "necrocornPerDay"
+  | "pactGlobalResourceRatio"
+  | "pactGlobalProductionRatio"
+  | "pactFaithRatio"
+  | "pyramidGlobalResourceRatio"
+  | "pyramidGlobalProductionRatio"
+  | "deficitRecoveryRatio"
+  | "pyramidFaithRatio"
+  | "pyramidSpaceCompendiumRatio"
+  | "pactBlackLibraryBoost"
+  | "pactDeficitRecoveryRatio"
+  | "pactSpaceCompendiumRatio"
+  
+  // 污染相关
+  | "cathPollutionPerTickProd"
+  | "cathPollutionPerTickCon"
+  | "cathPollutionRatio"
+  
+  // 斑马工坊升级
+  | "zebraPreparations"
+  | "academyMeteorBonus"
+  | "activeHG";
+
+export type ChallengeName =
+  | "ironWill"
+  | "winterIsComing"
+  | "anarchy"
+  | "energy"
+  | "atheism"
+  | "1000Years"
+  | "blackSky"
+  | "pacifism" // 和平主义
+  | "postApocalypse";
+
+interface Challenge {
+  /**
+   * 挑战名称，唯一值
+   */
+  name: ChallengeName;
+  /**
+   * 显示在面板上的挑战名称
+   */
+  label: string;
+  /**
+   * 是否已完成（可多次完成）
+   */
+  researched: boolean;
+  /**
+   * 是否已解锁
+   */
+  unlocked: boolean;
+  /**
+   * 延后应用（特定挑战用）
+   */
+  reserveDelay?: boolean;
 }
 
 interface DiplomacyTab extends Tab {
@@ -396,6 +755,10 @@ declare class Game {
 		isAccelerated: boolean;
 	}
 
+	/**
+	 * 获取游戏中某种资源的效果加成或数值
+	 */
+	getEffect: (effectName: EffectName) => number;
 	resPool: {
 		resources: ResourceInfo[];
 		resourceMap: { [key: string]: ResourceInfo };
@@ -403,10 +766,30 @@ declare class Game {
 		 * 获取resourceMap的单个资源
 		 */
 		get(name: ResourceName): ResourceInfo;
+    /**
+     * 资源变更接口，(用于消耗资源)
+     * @param name 资源名称
+     * @param value 变更数量
+     * @return 实际变动量
+     */
+    addResEvent(name: ResourceName, value: number): number;
 	};
+
+	tabs: Tab[];
 
 	// 里面存放的是职业和每只猫咪的数据
 	village: {
+		/**
+		 * 派出猎人(该方法不消耗喵力)
+		 * @param huntCount 派出猎人的次数
+		 * @returns 
+		 */
+		gainHuntRes: (huntCount: number) => void;
+    /**
+     * 派出所有猎人(该方法会同步消耗喵力)
+     * @returns 
+     */
+    huntAll: () => void;
 		// 村庄领袖的信息
 		leader: any;
 		// 职业相关数据
@@ -425,6 +808,19 @@ declare class Game {
 		promoteKittens: () => void;
 	};
 
+  /**
+   * 挑战相关
+   */
+  challenges: {
+    /**
+     * 当前的挑战
+     */
+    currentChallenge: ChallengeName;
+    getChallenge(name: ChallengeName): Challenge;
+    
+
+  }
+
 	// 里面存放的是工坊中的可升级项
 	workshop: any;
 
@@ -433,18 +829,19 @@ declare class Game {
 		tradeAll: (race: Race) => void;
 	};
 
-	tabs: Tab[];
-
 	// Tab
 	// 营火tab
 	bldTab: Tab;
+	// 村庄tab
+	villageTab: Tab;
 	// 工坊tab
 	workshopTab: workshopTab;
 	// 交易tab
 	diplomacyTab: DiplomacyTab;
 	// 时间Tab
 	timeTab: Tab;
+	
 }
 
-export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName };
+export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName, Tab, TabId };
 
