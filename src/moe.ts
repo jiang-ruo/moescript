@@ -104,6 +104,17 @@ class MoeEventManager {
 			}
 		}
 	}
+
+	/**
+	 * 导出游戏存档
+	 * @returns 
+	 */
+	save(): string {
+		var data = game.save();
+		data = JSON.stringify(data);
+
+        return game.compressLZData(data);
+	}
 }
 
 class Moe {

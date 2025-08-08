@@ -4,7 +4,7 @@
  * @title
  */
 import { getLogger } from "../util/logger";
-const log = getLogger("option/光阴似箭", "console");
+// const log = getLogger("option/光阴似箭", "console");
 const moe = getLogger("option/光阴似箭", "moe");
 import { TechName } from "../kittensgame";
 import { Moe } from "../moe";
@@ -29,7 +29,7 @@ class 光阴似箭 extends RadioOption {
 		// 立刻尝试开启光阴似箭
 		this.#run();
 		// 注册暂停事件
-		Moe.getInstance().event.on.pause(this.flag, (isPaused: boolean) => {
+		Moe.getInstance().event.on.pause(this.flag, () => {
 			this.#run();
 		});
 		// TODO 在导入游戏存档时，开启光阴似箭

@@ -719,6 +719,21 @@ declare class Game {
 		noBullet?: boolean
 	): void;
 
+  /**
+   * 返回存档原始数据
+   */
+  save(): string;
+  /**
+   * 用于压缩存档
+   * @param data 
+   */
+  compressLZData(data: string): string;
+  /**
+   * 导入存档
+   * @param save 
+   */
+  saveImport(save: string): void;
+
 	/**
 	 * 页面右侧上方的日历
 	 */

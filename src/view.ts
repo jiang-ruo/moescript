@@ -59,10 +59,11 @@ export abstract class Option {
 	abstract html(activate?: boolean | {activate: boolean}): string;
 	/**
 	 * 在向面板中添加选项后调用，用于绑定html的相关事件
-	 * @param callback 用于设置该选项flag的状态，当activate为true时，到达执行周期period后，执行script函数，如果period为空，则代表该选项已激活
+	 * @param callback 选项变更时调用
+	 * @param update 用于更新配置用，不更改activate状态
 	 * @returns
 	 */
-	abstract bind(callback: (activate: boolean | {activate: boolean}) => void): void;
+	abstract bind(callback: (activate: boolean | {activate: boolean}) => void, update: (activate: {activate: boolean}) => void): void;
 
 	/**
 	 * 运行周期，最小单位为秒
@@ -211,18 +212,20 @@ export namespace view {
 		}
 
 		const moeTab: JQuery<HTMLDivElement> = $('#moe-moeTab');
-		const flags: {[key: string]: Option} = {};
+		const flags: string[] = [];
 		for (const panel in optionMap) {
 			const opts = optionMap[panel].sort((a, b) => (a.index ?? 9999) - (b.index ?? 9999));
 
 			// 构造html
 			let optHtml = "";
+			const runOpts: Option[] = [];
 			for (const opt of opts) {
-				if (opt.flag in flags) {
+				if (flags.includes(opt.flag)) {
 					moe.error(`功能【${opt.name}】无法运行，存在同名缓存键: flag = ${opt.flag}`);
 					continue; // 跳过重复的选项
 				} else {
-					flags[opt.flag] = opt; // 将选项添加到flags中
+					flags.push(opt.flag); // 将选项添加到flags中
+					runOpts.push(opt);
 				}
 
 				const sval = setting.flag(opt.flag);
@@ -238,13 +241,15 @@ export namespace view {
             </div>`)
 			log.debug(`选项面板${panel}的html代码为: ${optHtml}`)
 			// 绑定事件
-			for (const opt of Object.values(flags)) {
+			for (const opt of runOpts) {
 				opt.bind((activate: boolean | {activate: boolean}) => {
 					if((typeof activate === "boolean") ? activate : activate.activate) {
 						moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
 					} else {
 						moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
 					}
+					setting.set(opt.flag, activate);
+				}, (activate: boolean | {activate: boolean}) => {
 					setting.set(opt.flag, activate);
 				});
 				// 绑定定时器
