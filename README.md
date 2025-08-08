@@ -50,8 +50,8 @@
 5. 功能：自动合成钢、木梁、石板、金属板，自动打猎，自动观测天空，小猫升职器
 
 ## 添加选项的方式
-1. 调用`src/view.ts`中的`regiterOption`注册函数，将选项和脚本注册进选项中。
-2. 如果是新增的模块，需要在`optionLoader.ts`中引入模块(让vite在编译的时候将新增的模块一起加入编译)
+1. 实现`src/view.ts`中的`Option`。
+2. 将Option注册到`src/optionLoader.ts`中
 
 # moescript
 游戏《猫国建设者》网页自动化插件（就是外挂）(随便测试版)
