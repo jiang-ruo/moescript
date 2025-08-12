@@ -29,7 +29,7 @@ class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 		const value = status ? `value="${status}"` : "";
 		const range = `[${this.#config.min ?? "-∞"}, ${this.#config.max ?? "+∞"}]`;
 		return `<span id="${this.#id}" style="white-space:nowrap;">
-					<input type="number" style="width:60px; margin-left:8px;" 
+					<input type="number" style="width:60px;" 
 						${min}
 						${max}
 						${step}

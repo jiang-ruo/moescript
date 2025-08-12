@@ -71,17 +71,16 @@ const buildHeaderFromIndex = (script: UserScript) => {
         result += '// @run-at'.padEnd(padLen, ' ') + script.runAt + '\n'
     }
     if (script.grants) {
-        if (typeof script.grants === 'string') {
-            result += '// @grant'.padEnd(padLen, ' ') + script.grants + '\n'
-        } else {
-            const arr = script.grants
-            arr.forEach(item => {
-                if (typeof item === 'string') {
-                    result += '// @grant'.padEnd(padLen, ' ') + item + '\n'
-                } else {
-                    result += '// @grant'.padEnd(padLen, ' ') + GmFunctions[item] + '\n'
-                }
-            })
+        function grantParser(grant: string | GmFunctions) {
+            if (typeof grant === 'string') {
+                return '// @grant'.padEnd(padLen, ' ') + grant + '\n';
+            } else {
+                return '// @grant'.padEnd(padLen, ' ') + GmFunctions[grant] + '\n';
+            }
+        }
+        const grants: Array<string | GmFunctions> = Array.isArray(script.grants) ? script.grants : [script.grants];
+        for (const grant of grants) {
+            result += grantParser(grant);
         }
     }
     if (script.noframes) {
@@ -134,7 +133,7 @@ const buildHeaderFromIndex = (script: UserScript) => {
         }
     }
 
-    return result
+    return result;
 }
 
 /**
@@ -148,6 +147,7 @@ const buildHeader = () => {
         return buildHeaderFromIndex(script);
     } catch (e) {
         try{
+            console.error("解析header/index.ts失败，查找header/head文件。", e)
             const header: string = readFileSync('./header/head', 'utf-8');
             return header;
         } catch (e) {

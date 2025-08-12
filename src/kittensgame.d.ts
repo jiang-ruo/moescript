@@ -328,7 +328,7 @@ type TabId =
 | "Nummon"		// 概览
 
 interface Tab {
-	[key: string]: any;
+	// [key: string]: any;
 	/**
 	 * html节点
 	 */
@@ -345,6 +345,24 @@ interface Tab {
 	 * 显示在面板上的标签页名称
 	 */
 	tabName: string;
+
+  render(tabContainer: HTMLElement): void;
+}
+
+interface Panel {
+  /**
+   * 面板名称
+   */
+  name: string;
+  title: string;
+  /**
+   * panel的DOM元素
+   */
+  panelDiv: HTMLDivElement;
+  /**
+   * 内容的DOM元素
+   */
+  contentDiv: HTMLDivElement;
 }
 
 type EffectName = 
@@ -678,17 +696,119 @@ interface Challenge {
   reserveDelay?: boolean;
 }
 
-interface DiplomacyTab extends Tab {
-	racePanels: Array<{
-		race: any;
-	}>;
+type LockType = {
+  tabs?: TabId[];
+  tech?: TechName[];
+  buildings?: string[];
+  jobs?: string[];
+  pacts?: string[];
+  chronoforge?: string[];
+  policies?: string[];
+  upgrades?: string[];
+  crafts?: string[];
+  zebraUpgrades?: string[];
 }
 
+interface Cat {
+  /**
+   * 年龄
+   */
+  age: number;
+  /**
+   * 职业
+   */
+  job: JobName;
+  /**
+   * 名字
+   */
+  name: string;
+  /**
+   * 姓氏
+   */
+  surname: string;
+  /**
+   * 颜色
+   */
+  color: string; 
+  /**
+   * 品种
+   */
+  variety: string;
+  /**
+   * 特性(化学家、商人等)
+   */
+  trait: {name: string};
+}
+
+// 小猫职业名称联合类型
+type JobName = 
+  | "woodcutter"    // 伐木工
+  | "farmer"        // 农民
+  | "scholar"       // 学者
+  | "hunter"        // 猎人
+  | "miner"         // 矿工
+  | "priest"        // 祭司
+  | "geologist"     // 地质学家
+  | "engineer";     // 工程师
+
+interface Job {
+  /**
+   * 职业的英文名
+   */
+  name: JobName;
+  /**
+   * 职业的显示名称
+   */
+  title: string;
+  /**
+   * 资源产出修正值
+   */
+  modifiers: {
+    [key: string]: number;
+  };
+  /**
+   * 当前分配的小猫胡亮
+   */
+  value: number;
+  /**
+   * 是否已解锁
+   */
+  unlocked: boolean;
+  /**
+   * 动态计算效果的函数
+   * @param self 
+   * @param game 
+   */
+  calculateEffects?(self: Job, game: Game): void;
+}
+
+/**
+ * 村庄tab
+ */
+interface VillageTab extends Tab {
+  /**
+   * 职业面板
+   */
+  jobsPanel: Panel
+}
+
+/**
+ * 工坊tab
+ */
 interface workshopTab extends Tab {
 	craftBtns: Array<{
 		// 合成的资源名称
 		craftName: string;
 		domNode: HTMLElement;
+	}>;
+}
+
+/**
+ * 贸易tab
+ */
+interface DiplomacyTab extends Tab {
+	racePanels: Array<{
+		race: any;
 	}>;
 }
 
@@ -733,6 +853,8 @@ declare class Game {
    * @param save 
    */
   saveImport(save: string): void;
+
+  unlock(lock: LockType): void;
 
 	/**
 	 * 页面右侧上方的日历
@@ -808,13 +930,31 @@ declare class Game {
 		// 村庄领袖的信息
 		leader: any;
 		// 职业相关数据
-		jobNames: string[];
-		traits: any[];
+		jobNames: JobName[];
+		// traits: any[];
+    getJob(name: JobName): Job;
+    /**
+     * 清除职业
+     * @param hard 是否清除工程师的专精设置
+     */
+    clearJobs(hard: boolean): void;
+    /**
+     * 分配职业
+     * @param job 要分配的职业
+     * @param count 分配数量
+     */
+    assignJob(job: Job, count: number): void;
+
+    /**
+     * 数据同步
+     */
+    updateResourceProduction(): void;
+
 
 		// 
 		sim: {
 			// 储存了所有猫咪的数据
-			kittems: any[];
+			kittens: Cat[];
 			// 
 			maxKittens: number;
 		}
@@ -848,7 +988,7 @@ declare class Game {
 	// 营火tab
 	bldTab: Tab;
 	// 村庄tab
-	villageTab: Tab;
+	villageTab: VillageTab;
 	// 工坊tab
 	workshopTab: workshopTab;
 	// 交易tab
@@ -858,5 +998,5 @@ declare class Game {
 	
 }
 
-export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName, Tab, TabId };
+export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName, Tab, TabId, LockType, Cat, JobName };
 

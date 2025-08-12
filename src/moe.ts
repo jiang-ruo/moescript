@@ -6,7 +6,7 @@
 import { getLogger } from "./util/logger";
 const log = getLogger("moe", "console");
 const moe = getLogger("moe", "moe");
-import {Game} from "./kittensgame";
+import {Game, TabId, LockType} from "./kittensgame";
 import {view} from "./view";
 import { option } from "./loader";
 import { setting } from "./store";
@@ -17,6 +17,8 @@ declare const game: Game;
 declare const initGame: () => void;
 
 const NAME = "喵喵插件~";
+// 该脚本的顶级flag
+const FLAG = "MOE";
 
 type TimerCreater = {
 	/**
@@ -35,27 +37,77 @@ class MoeEventManager {
 	static getInstance(): MoeEventManager {
 		if(!MoeEventManager.instance) {
 			MoeEventManager.instance = new MoeEventManager();
-			MoeEventManager.instance.#togglePause(); // 初始化暂停事件
+			MoeEventManager.instance.#togglePause(); // 代理暂停事件
+			MoeEventManager.instance.#tabRender(); // 代理tab渲染事件
+			MoeEventManager.instance.#import(); // 代理存档导入事件
+			MoeEventManager.instance.#unlock(); // 代理解锁事件
 		}
 		return MoeEventManager.instance;
 	}
 	private constructor() {}
+	#runListener(event: string, oqueue: {[key: string]: Function}, ...params: any[]) {
+		const flags = Object.keys(oqueue);
+		for(const flag of flags) {
+			try {
+				const fn = oqueue[flag];
+				if(fn) fn(...params);
+			} catch (e) {
+				moe.error(`执行[${event}]事件时组件${flag}发生错误，详细信息请到浏览器控制台查看。`);
+				log.error(`执行[${event}]事件时组件${flag}发生错误:`, e);
+			}
+		}
+	}
 	// 选项的暂停事件
 	#pauseQueue: {[key: string]: (isPaused: boolean) => void} = {};
+	/**
+	 * 游戏暂停/恢复事件
+	 */
 	#togglePause() {
 		// game对象原本的暂停/恢复函数
 		const togglePause = game.togglePause;
 		game.togglePause = () => {
 			togglePause!.apply(game);
 			const isPaused = game.isPaused;
-			const queue = Object.values(this.#pauseQueue);
-			for(const fn of queue) {
-				try {
-					fn(isPaused);
-				} catch (e) {
-					log.error("执行暂停事件时发生错误:", e);
-				}
+			this.#runListener("游戏暂停/恢复", this.#pauseQueue, isPaused);
+		}
+	}
+	#renderQueue: {[key in TabId]?: {[key: string]: (tabContainer: HTMLElement) => void}} = {};
+	/**
+	 * 游戏tab渲染事件
+	 */
+	#tabRender() {
+		// 游戏tab的渲染事件
+		const tabs = game.tabs;
+		for(const tab of tabs) {
+			const id: TabId = tab.tabId;
+			const render = tab.render;
+			this.#renderQueue[id] = {};
+			tab.render = (tabContainer: HTMLElement) => {
+				render.call(tab, tabContainer);
+				this.#runListener(`${tab.tabName}tab渲染`, this.#renderQueue[id] ?? {}, tabContainer);
 			}
+		}
+	}
+	#importQueue: {[key: string]: (save: string) => void} = {};
+	/**
+	 * 游戏存档导入事件
+	 */
+	#import() {
+		const saveImport = game.saveImport;
+		game.saveImport = (save: string) => {
+			saveImport.call(game, save);
+			this.#runListener("游戏导入", this.#importQueue, save);
+		}
+	}
+	#unlockQueue: {[key: string]: (lock: LockType) => void} = {};
+	/**
+	 * 游戏解锁事件
+	 */
+	#unlock() {
+		const unlock = game.unlock;
+		game.unlock = (lock: LockType) => {
+			unlock.call(game, lock);
+			this.#runListener("解锁", this.#unlockQueue, lock);
 		}
 	}
 
@@ -63,9 +115,44 @@ class MoeEventManager {
 	 * 注册事件
 	 */
 	on = {
+		/**
+		 * 游戏暂停/恢复事件
+		 * @param flag 
+		 * @param fn 
+		 */
 		pause: (flag: string, fn: (isPaused: boolean) => void) => {
-			if(flag in this.#pauseQueue) throw new Error(`事件标识【${flag}】已存在，请更换标识。`);
+			if(flag in this.#pauseQueue) throw new Error(`游戏暂停/监听事件注册失败，标识【${flag}】已存在，请更换标识。`);
 			this.#pauseQueue[flag] = fn;
+		},
+		/**
+		 * tab页渲染事件，
+		 * @param tabId 
+		 * @param flag 
+		 * @param fn 
+		 */
+		render: (tabId: TabId, flag: string, fn: (tabContainer: HTMLElement) => void) => {
+			const queue = this.#renderQueue[tabId];
+			if(!queue) throw new Error(`【${tabId}】tab不存在，请检查是否加载。`);
+			if(flag in queue) throw new Error(`${tabId}tab渲染事件注册失败，标识【${flag}】已存在，请更换标识。`);
+			queue[flag] = fn;
+		},
+		/**
+		 * 游戏存档导入事件
+		 * @param flag 
+		 * @param fn 
+		 */
+		import: (flag: string, fn: (save: string) => void) => {
+			if(flag in this.#importQueue) throw new Error(`游戏存档导入事件注册失败，标识【${flag}】已存在，请更换标识。`);
+			this.#importQueue[flag] = fn;
+		},
+		/**
+		 * 游戏解锁事件
+		 * @param flag 
+		 * @param fn 
+		 */
+		unlock: (flag: string, fn: (lock: LockType) => void) => {
+			if(flag in this.#unlockQueue) throw new Error(`游戏解锁事件注册失败，标识【${flag}】已存在，请更换标识。`);
+			this.#unlockQueue[flag] = fn;
 		}
 	}
 	/**
@@ -74,6 +161,17 @@ class MoeEventManager {
 	off = {
 		pause: (flag: string) => {
 			delete this.#pauseQueue[flag];
+		},
+		render: (tabId: TabId, flag: string) => {
+			const queue = this.#renderQueue[tabId];
+			if(!queue) return;
+			delete queue[flag];
+		},
+		import: (flag: string) => {
+			delete this.#importQueue[flag];
+		},
+		unlock: (flag: string) => {
+			delete this.#unlockQueue[flag];
 		}
 	}
 
@@ -153,11 +251,24 @@ class Moe {
 	run(): void {
 		log.info(`加载【${NAME}】`);
 		// 监听暂停事件，游戏暂停移除事件循环
-		this.event.on.pause("moe-pause", (isPaused: boolean) => {
+		this.event.on.pause(FLAG, (isPaused: boolean) => {
 			if(isPaused) {
 				this.#stopLoop();
 			} else {
 				this.#startLoop();
+			}
+		});
+		// TODO 后续将该监听移动到view中
+		// 监听解锁事件，游戏解锁时，开启事件循环
+		this.event.on.unlock(FLAG, (lock: LockType) => {
+			log.debug("触发解锁事件:", lock);
+			const keys = Object.keys(lock);
+			for(const key of keys) {
+				if(!(["tabs", "tech", "buildings", "jobs", "pacts", "chronoforge", "policies", "upgrades", "crafts", "zebraUpgrades"]
+					.includes(key))) {
+					moe.error(`检测到新的解锁项LockType: ${key}，请到控制台查看详细信息。`);
+					return;
+				}
 			}
 		});
 		// 初始化选项视图

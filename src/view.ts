@@ -6,7 +6,7 @@
 import { getLogger } from "./util/logger";
 const log = getLogger("view", "console");
 const moe = getLogger("view", "moe");
-import {NAME} from "./moe"
+import { NAME } from "./moe"
 import { timeobj } from "./util/time";
 import { setting } from "./store";
 import { TabId, TechName } from "./kittensgame";
@@ -59,11 +59,11 @@ export abstract class Option {
 	abstract html(activate?: boolean | {activate: boolean}): string;
 	/**
 	 * 在向面板中添加选项后调用，用于绑定html的相关事件
-	 * @param callback 选项变更时调用
-	 * @param update 用于更新配置用，不更改activate状态
+	 * @param callback 选项变更时调用，justUpdate为true时，不触发选项开关日志，仅更新配置
+	 * @param activate 初始状态
 	 * @returns
 	 */
-	abstract bind(callback: (activate: boolean | {activate: boolean}) => void, update: (activate: {activate: boolean}) => void): void;
+	abstract bind(callback: (activate: boolean | {activate: boolean}, justUpdate?: boolean) => void, activate?: boolean | {activate: boolean}): void;
 
 	/**
 	 * 运行周期，最小单位为秒
@@ -242,16 +242,16 @@ export namespace view {
 			log.debug(`选项面板${panel}的html代码为: ${optHtml}`)
 			// 绑定事件
 			for (const opt of runOpts) {
-				opt.bind((activate: boolean | {activate: boolean}) => {
-					if((typeof activate === "boolean") ? activate : activate.activate) {
-						moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
-					} else {
-						moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
+				opt.bind((activate: boolean | {activate: boolean}, justUpdate: boolean = false) => {
+					if(!justUpdate) {
+						if((typeof activate === "boolean") ? activate : activate.activate) {
+							moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
+						} else {
+							moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
+						}
 					}
 					setting.set(opt.flag, activate);
-				}, (activate: boolean | {activate: boolean}) => {
-					setting.set(opt.flag, activate);
-				});
+				}, setting.flag(opt.flag));
 				// 绑定定时器
 				optionInterval.addOption(opt);
 			}

@@ -19,7 +19,7 @@ class 光阴似箭 extends RadioOption {
 	};
 	description = { 
 		activate: "进入游戏或暂停恢复时，自动开启【光阴似箭】",
-		deactivate: "停止自动开启【光阴似箭】"
+		deactivate: ""
 	};
 	flag: string = "光阴似箭";
 	/**
@@ -28,11 +28,15 @@ class 光阴似箭 extends RadioOption {
 	#activate(): void {
 		// 立刻尝试开启光阴似箭
 		this.#run();
+		const event = Moe.getInstance().event.on;
 		// 注册暂停事件
-		Moe.getInstance().event.on.pause(this.flag, () => {
+		event.pause(this.flag, () => {
 			this.#run();
 		});
-		// TODO 在导入游戏存档时，开启光阴似箭
+		// 注册存档导入事件
+		event.import(this.flag, () => {
+			this.#run();
+		});
 	}
 	/**
 	 * 执行加速功能
@@ -62,7 +66,9 @@ class 光阴似箭 extends RadioOption {
 				this.#activate();
 			} else {
 				// 关闭选项时，移除暂停事件监听
-				Moe.getInstance().event.off.pause(this.flag);
+				const event = Moe.getInstance().event.off;
+				event.pause(this.flag);
+				event.import(this.flag);
 			}
 		});
 	}

@@ -23,7 +23,7 @@ class 备份助手 implements Option {
     #radio = new RadioComponent(this.flag, this.name);
     #config: { activate: boolean; save: string } = { activate: false, save: "" };
 
-    #activate(update: (data: { activate: boolean; save: string }) => void) {
+    #activate(callback: (data: { activate: boolean; save: string }, justUpdate?: boolean) => void) {
         // 在$("#topBar .links-block")最前面添加两个a标签
         $("#topBar .links-block").prepend(`
             <span id="${Option.ID_PREFIX}${this.flag}backup"><a href="#" title="与游戏保存按钮相互独立的备份功能">保存备份</a> |</span>
@@ -33,7 +33,7 @@ class 备份助手 implements Option {
         $(`#${Option.ID_PREFIX}${this.flag}backup a`).on("click", () => {
             const moegame = Moe.getInstance();
             this.#config.save = moegame.event.save();
-			update(JSON.parse(JSON.stringify(this.#config)));
+			callback(JSON.parse(JSON.stringify(this.#config)), true);
             moe.debug("已成功备份游戏存档!");
         });
         $(`#${Option.ID_PREFIX}${this.flag}import a`).on("click", () => {
@@ -43,18 +43,19 @@ class 备份助手 implements Option {
 			}
             const game = Moe.getInstance().game;
 			game.saveImport(this.#config.save);
+            moe.debug("已成功导入备份的游戏存档!");
         });
     }
 	html(activate?: { activate: boolean; save: string }): string {
         if(activate) this.#config = activate;
 		return this.#radio.html(activate?.activate);
 	}
-	bind(callback: (save: { activate: boolean; save: string }) => void, update: (save: { activate: boolean; save: string }) => void): void {
-        if(this.#config.activate) this.#activate(update);
+	bind(callback: (save: { activate: boolean; save: string }, justUpdate?: boolean) => void): void {
+        if(this.#config.activate) this.#activate(callback);
 		this.#radio.bind((activate: boolean) => {
             if(activate) {
                 this.#config.activate = true;
-                this.#activate(update);
+                this.#activate(callback);
             } else {
                 this.#config.activate = false;
                 // 删除备份按钮
