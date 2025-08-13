@@ -1,7 +1,15 @@
 import { defineConfig } from 'vite'
 
 import headerPlugin from "./plugins/header";
-import syncPlugin from './plugins/sync'
+import syncPlugin from './plugins/sync';
+import { VERSION } from "./src/const"
+
+/**
+ * 以head文件构建头文件时，可以使用该选项
+ */
+const meta = {
+    version: VERSION
+}
 
 export default defineConfig({
     build: {
@@ -16,7 +24,7 @@ export default defineConfig({
         outDir: 'dist'
     },
     plugins: [
-        headerPlugin(),
+        headerPlugin(meta),
         {
             ...syncPlugin(),
             apply: (_, {mode}) => mode === 'sync'

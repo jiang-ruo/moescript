@@ -81,6 +81,7 @@ class 打猎 implements Option {
 		science: ["archery"] as TechName[]
 	};
 	flag: string = "打猎";
+	crossSaver = true;
 	#options: { value: string; name: string; }[] = [
 		{ value: "threshold", name: "按喵力阈值" },
 		{ value: "number", name: "按打猎次数" }

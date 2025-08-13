@@ -50,6 +50,12 @@ export abstract class Option {
 	 * 保存在浏览器Local Storage中的键，选项的唯一标识
 	 */
 	abstract flag: string;
+	/**
+	 * 存档级别
+	 * true - 跨存档级别的保存项
+	 * false - 仅当前存档级别的保存项，删档或重置游戏后就不适用
+	 */
+	abstract crossSaver?: boolean;
 
 	/**
 	 * 选项的html代码
@@ -250,7 +256,7 @@ export namespace view {
 							moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
 						}
 					}
-					setting.set(opt.flag, activate);
+					setting.set(opt.flag, activate, opt.crossSaver ?? false);
 				}, setting.flag(opt.flag));
 				// 绑定定时器
 				optionInterval.addOption(opt);

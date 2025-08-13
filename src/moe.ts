@@ -276,7 +276,7 @@ class Moe {
 		log.info("加载可执行操作。")
 		const options = option.load();
 		// 初始化配置项
-		setting.init(options);
+		setting.init(this.game, options);
 		const viewTimeCreater = view.addOptions(options);
 		this.addTimerCreater(viewTimeCreater);
 		this.#startLoop(); // 开启事件循环

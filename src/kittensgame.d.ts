@@ -844,10 +844,15 @@ declare class Game {
    */
   save(): string;
   /**
-   * 用于压缩存档
+   * 用于压缩存档 - 该方法支持压缩任意数据，但是若想要解压，要求压缩的数据必须以{开头
    * @param data 
    */
   compressLZData(data: string): string;
+  /**
+   * 
+   * @param lzData 
+   */
+  decompressLZData(lzData: string): string;
   /**
    * 导入存档
    * @param save 
@@ -855,6 +860,13 @@ declare class Game {
   saveImport(save: string): void;
 
   unlock(lock: LockType): void;
+
+  telemetry: {
+    version: string;
+    buildRevision: number;
+    // 一个存档的唯一标识
+    guid: string;
+  }
 
 	/**
 	 * 页面右侧上方的日历

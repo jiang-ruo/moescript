@@ -11,7 +11,12 @@ import { Moe } from "../moe";
 import { Option } from "../view";
 import { RadioComponent } from "./component/Radio";
 import { TextInputComponent } from "./component/TextIput";
+import { compress, decompress } from "../util/lz";
 
+type CatJob = {
+	id: string; // 小猫的唯一标识: name+surname+age+trait.name+color+variety
+	job: JobName; // 小猫的职业
+}
 /**
  * 小猫的职业数据
  */
@@ -21,10 +26,14 @@ type JobData = {
 	 * 存档类型：按职业数量保存 按小猫职业保存
 	 */
 	type: "savebynumber" | "savebyname";
-	data: Array<{
-		id: string; // 小猫的唯一标识: name+surname+age+trait.name+color+variety
-		job: JobName; // 小猫的职业
-	}>
+	/**
+	 * 小猫数量
+	 */
+	length: number;
+	/**
+	 * data由Array<CatJob>压缩而来
+	 */
+	data: string;
 }
 
 class 喵喵职业助手 implements Option {
@@ -42,7 +51,7 @@ class 喵喵职业助手 implements Option {
 		deactivate: "已保存的职业分配数据不会删除"
 	};
 	flag: string = "喵喵职业助手";
-
+	crossSaver?: boolean;
 	#radio = new RadioComponent(this.flag, this.name);
 	#config: { activate: boolean, save: JobData[] } = { activate: false, save: [] };
 	#classLeft: string = `${Option.CLASS_PREFIX}${this.flag}-job-panel-left`;
@@ -77,11 +86,12 @@ variety: ${cat.variety}`;
 		const village = game.village;
 		// 先清空所有职业配置
 		village.clearJobs(false);
+		const jobs: CatJob[] = JSON.parse(decompress(jobData.data));
 		if(jobData.type === "savebynumber") {
 			// 按人数分配, 统计各个职业的人数
 			// @ts-ignore
-			const jobCount: Record<JobName, number> = {}
-			for(const job of jobData.data) {
+			const jobCount: Record<JobName, number> = {};
+			for(const job of jobs) {
 				jobCount[job.job] = (jobCount[job.job] || 0) + 1;
 			}
 			log.debug("jobCount", jobCount);
@@ -91,10 +101,9 @@ variety: ${cat.variety}`;
 		} else if(jobData.type === "savebyname") {
 			// 按职业分配
 			const kittens = village.sim.kittens;
-			const sdata = jobData.data;
 			for(const kitten of kittens) {
 				const id = this.#cat2id(kitten);
-				const data = sdata.find(data => data.id === id);
+				const data = jobs.find(data => data.id === id);
 				if(data) {
 					kitten.job = data.job;
 					village.getJob(data.job).value++;
@@ -117,7 +126,7 @@ variety: ${cat.variety}`;
 		for(const job of this.#config.save) {
 			const span = $("<p style='margin-top: 5px; margin-bottom: 5px;'></p>");
 			// 在按钮后面添加一个x用于删除配置，和换行
-			const button = $(`<button>${job.name}(${job.type === "savebynumber" ? "按人数" : "按职业"})(${job.data.length})</button>`);
+			const button = $(`<button>${job.name}(${job.type === "savebynumber" ? "按人数" : "按职业"})(${job.length})</button>`);
 			button.on("click", () => this.#load(job.name));
 			const x = $(`<a style="color: red; cursor: pointer; margin-left: 3px;">[x]</a>`);
 			x.on("click", () => {
@@ -144,11 +153,13 @@ variety: ${cat.variety}`;
 				job: kitten.job
 			})
 		}
+		const jobStr = compress(JSON.stringify(jobs));
 		// 检查是否有同名配置，如果有，则直接覆盖，并将其位置放到[0]的位置，否则将其添加到[0]的位置
 		const existingJob = this.#config.save.find(job => job.name === name);
 		if(existingJob) {
-			existingJob.data = jobs;
+			existingJob.data = jobStr;
 			existingJob.type = type;
+			existingJob.length = jobs.length;
 			this.#config.save.splice(this.#config.save.indexOf(existingJob), 1);
 			this.#config.save.unshift(existingJob);
 			moe.debug(`覆盖职业配置: ${name}，小猫数量: ${jobs.length}`)
@@ -156,7 +167,8 @@ variety: ${cat.variety}`;
 			this.#config.save.unshift({
 				name,
 				type: type,
-				data: jobs
+				data: jobStr,
+				length: jobs.length
 			});
 			moe.debug(`添加职业配置: ${name}，小猫数量: ${jobs.length}`)
 		}

@@ -19,6 +19,7 @@ class 备份助手 implements Option {
 		deactivate: "已恢复游戏页面",
 	};
 	flag: string = "备份";
+	crossSaver = true;
 
     #radio = new RadioComponent(this.flag, this.name);
     #config: { activate: boolean; save: string } = { activate: false, save: "" };

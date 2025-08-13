@@ -22,6 +22,7 @@ class 光阴似箭 extends RadioOption {
 		deactivate: ""
 	};
 	flag: string = "光阴似箭";
+	crossSaver = true;
 	/**
 	 * 选项开启时，进行事件绑定。
 	 */
@@ -34,8 +35,7 @@ class 光阴似箭 extends RadioOption {
 			this.#run();
 		});
 		// 注册存档导入事件
-		event.import(this.flag, () => {
-			this.#run();
+		event.import(this.flag, () => {this.#run();
 		});
 	}
 	/**
@@ -47,6 +47,8 @@ class 光阴似箭 extends RadioOption {
 		if(!game.science.get("calendar").researched) return;
 		// 检查是否处于未加速状态
 		if(game.time.isAccelerated) return;
+		// 检查游戏是否处于暂停状态
+		if(game.isPaused) return;
 		// 检查时间通量>5(1s)
 		if(game.resPool.get("temporalFlux").value < 5) return;
 		// 执行加速操作

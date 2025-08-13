@@ -19,6 +19,7 @@ class 观测天空 extends RadioOption {
 		deactivate: "停止自动观测天空"
 	};
 	flag = "观测天空";
+	crossSaver = true;
 
 	#observe?: MutationObserver;
 	/**
