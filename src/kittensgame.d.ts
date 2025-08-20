@@ -313,6 +313,42 @@ interface ResourceInfo {
 	tag?: "baseMetal" | "metallurgist" | "chemist";
 }
 
+type CraftName = 
+ | wood   // 精炼猫薄荷
+ | beam   // 木梁
+ | slab   // 石板
+ | plate    // 金属板
+ | steel    // 钢
+ | concrate   // 混凝土
+ | gear   // 齿轮
+ | alloy    // 合金
+ | eludium    // E合金
+ | scaffold   // 脚手架
+ | ship   // 贸易船
+ | tanker   // 油轮
+ | kerosene   // 煤油
+ | parchment    // 羊皮纸
+ | manuscript   // 手稿
+ | compedium    // 概要
+ | blueprint    // 蓝图
+ | thorium    // 钍
+ | megalith   // 巨石
+ | bloodstone   // 血石
+ | tMythril;   // T秘银
+
+ interface CraftRecipe {
+  name: string;                    // 合成配方的唯一标识符
+  label: string;                   // 显示名称（国际化后的文本）
+  description: string;             // 描述文本（国际化后的文本）
+  prices: Array<{name: string, val: number}>;           // 合成所需资源的价格列表
+  ignoreBonuses?: boolean;         // 是否忽略加成效果（可选）
+  progressHandicap: number;        // 进度障碍值，影响合成速度
+  tier: number;                    // 合成等级/层级
+  upgrades?: {                     // 合成后触发的升级效果（可选）
+    buildings?: string[];          // 建筑升级列表
+  };
+ }
+
 type TabId = 
 | "Bonfire"      // 营火
 | "Village"      // 小村庄
@@ -782,6 +818,20 @@ interface Job {
   calculateEffects?(self: Job, game: Game): void;
 }
 
+type QueueType = 
+| "buildings"
+| "chronoforge"
+| "policies"
+| "religion"
+| "spaceBuilding"
+| "spaceMission"
+| "tech"
+| "transcendenceUpgrade"
+| "upgrades"
+| "voidSpace"
+| "zebraUpgrades"
+| "zigguratUpgrade"
+
 /**
  * 村庄tab
  */
@@ -902,6 +952,61 @@ declare class Game {
 		 * setter - 开启/关闭加速
 		 */
 		isAccelerated: boolean;
+    /**
+     * 任务队列
+     * @since 1494 // 具体哪个版本加入的功能不得而知，只知道1490版本没有该功能，但是1494版本存在该功能
+     */
+    queue?: {
+      /**
+       * 是否按照字母顺序排序
+       */
+      alphabeticalSort: boolean;
+      /**
+       * 队列当前的容量
+       */
+      cap: number;
+      /**
+       * 任务队列
+       */
+      queueItems: Array<{
+        /**
+         * 任务项目的id
+         */
+        name: string;
+        /**
+         * 资源名称
+         */
+        label: string;
+        /**
+         * 任务项目的类型
+         */
+        type: QueueType;
+        /**
+         * 任务项目的数量
+         */
+        val: number;
+      }>;
+      /**
+       * 可用于队列的项类型
+       */
+      queueSources: {[key in QueueType]: boolean};
+      /**
+       * 可用于队列的项类型
+       */
+      queueSourcesArr: Array<{name: QueueType, label: string}>;
+      /**
+       * 获取当前队列的长度
+       */
+      queueLength(): number;
+      /**
+       * 添加任务到队列
+       * @param name 任务名称(例: steel)
+       * @param type 任务类型(例: "tech")
+       * @param label 任务标签(例: "钢")
+       * @param addAll 是否添加到队列上限
+       */
+      addToQueue(name: string, type: QueueType, label: string, addAll?: boolean): void;
+    }
 	}
 
 	/**
@@ -922,6 +1027,15 @@ declare class Game {
      * @return 实际变动量
      */
     addResEvent(name: ResourceName, value: number): number;
+
+    /**
+     * 检查当前拥有的资源是否满足合成/购买的需求
+     * @param price 价格数组，包含需要消耗的资源及其数量(game.workshop.getCraftPrice的输出)
+     * @param amount 表示要合成/购买多少个物品
+     * @returns true - 资源充足，可以合成amount各物品
+     * @returns false - 资源不足
+     */
+    hasRes(price: Array<{name: string, val: number}>, amount): boolean;
 	};
 
 	tabs: Tab[];
@@ -989,7 +1103,37 @@ declare class Game {
   }
 
 	// 里面存放的是工坊中的可升级项
-	workshop: any;
+	workshop: {
+    /**
+     * 制作资源
+     * @param res 资源名称
+     * @param amt 制作数量
+     * @param suppressUndo 是否禁止记录撤销(true 不撤销)
+     * @param forceAll 资源不足时是否退化为“尽可能合成全部”（布尔，true 时会调用 craftAll）
+     * @param bypassResourceCheck 是否绕过资源检查是否跳过资源充足性检查（布尔，true 时不做 hasRes 检查，直接扣资源）
+     * @returns 表示是否成功执行合成或降级合成。
+     */
+    craft: (res: CraftName, amt: number, suppressUndo: boolean, forceAll: boolean, bypassResourceCheck: boolean) => boolean;
+    craftAll(res: CraftName): void;
+
+    /**
+     * 获取合成物品的信息
+     * @param res 
+     */
+    getCraft(res: CraftName): CraftRecipe;
+    /**
+     * 
+     * @param recipe CraftRecipe中的price是没有优惠的合成数据
+     * @returns 返回的是最终价格，已经包含了：所有工坊升级的优惠、所有科技研究的优惠、所有领袖特长的优惠、所有政策研究的优惠、所有挑战模式的优惠
+     */
+    getCraftPrice(recipe: CraftRecipe): Array<{name: string, val: number}>;
+
+    /**
+     * 获取合成资源的最大数量
+     * @param res 资源名称
+     */
+    getCraftAllCount(res: CraftName): number;
+  };
 
 	diplomacy: {
 		trade: (race: Race) => void;
@@ -1010,5 +1154,5 @@ declare class Game {
 	
 }
 
-export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName, Tab, TabId, LockType, Cat, JobName };
+export { Game, ScienceInfo, TechName, ResourceInfo, ResourceName, Tab, TabId, LockType, Cat, JobName, QueueType };
 

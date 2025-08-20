@@ -26,9 +26,9 @@ class 打猎Description {
 		if(selected === undefined) return "";
 		const val = this.#val();
 		if(selected === "threshold") {
-			return `喵力达到${val}%时自动打猎`;
+			return `喵力达到${val}%时派出所有猎人`;
 		} else if(selected === "number") {
-			return `可派出${val}次猎人时自动打猎`;
+			return `可派出${val}次猎人时派出所有猎人`;
 		}
 		throw new Error("未设置打猎方式");
 	};
@@ -87,11 +87,8 @@ class 打猎 implements Option {
 		{ value: "number", name: "按打猎次数" }
 	];
 
-	#select: SelectComponent;
+	#select: SelectComponent = new SelectComponent(this.flag, this.#options, {label: this.name, noneValue: true});
 	#numInput?: NumInputComponent;
-	constructor() {
-		this.#select = new SelectComponent(this.flag, this.#options, this.name);
-	}
 
 	#config: ActivateType = {activate: false};
 	description = new 打猎Description(() => this.#config?.select, () => this.#config?.val);
@@ -178,7 +175,7 @@ class 打猎 implements Option {
 		let msg = "";
 		if(this.#config.select === "threshold") {
 			const threshold: number = +(res.value / res.maxValue * 100).toFixed(1);
-			log.debug(`当前喵力阈值: ${threshold}`)
+			// log.debug(`当前喵力阈值: ${threshold}`)
 			isdo = threshold >= val;
 			msg = `喵力(${threshold}%)达到阈值(${val}%)，执行打猎`;
 		} else {

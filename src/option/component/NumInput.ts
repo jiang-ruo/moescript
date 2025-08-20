@@ -9,9 +9,9 @@ import { OptionComponent, Option } from "../../view";
 
 class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 	#flag: string;
-	#config: {min?: number, max?: number, step?: number};
+	#config: {min?: number, max?: number, step?: number, prelabel?: string, label?: string};
 	#id: string;
-	constructor(flag: string, config: {min?: number, max?: number, step?: number}) {
+	constructor(flag: string, config: {min?: number, max?: number, step?: number, prelabel?: string, label?: string}) {
 		this.#flag = flag;
 		this.#config = config;
 		// 生成元素id，确保生成的id唯一
@@ -29,12 +29,15 @@ class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 		const value = status ? `value="${status}"` : "";
 		const range = `[${this.#config.min ?? "-∞"}, ${this.#config.max ?? "+∞"}]`;
 		return `<span id="${this.#id}" style="white-space:nowrap;">
+					${this.#config.prelabel ?? ""}
 					<input type="number" style="width:60px;" 
 						${min}
 						${max}
 						${step}
 						${value}
-					>${range}
+					>
+					${this.#config.label ?? ""}	
+					<span style="color:gray; font-size: 12px;">${range}</span>
 				</span>`;
 	}
 	get dom(): JQuery<HTMLInputElement> {

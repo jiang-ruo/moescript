@@ -201,6 +201,11 @@ export namespace view {
 	}
 	export const optionInterval = new ViewInterval();
 
+	/**
+	 * // TODO 在调用Option时进行异常处理
+	 * @param options 
+	 * @returns 
+	 */
 	export function addOptions(options: readonly Option[]): ViewInterval {
 		if (!initialized) {
 			log.error("视图未初始化，请先调用view.init()");

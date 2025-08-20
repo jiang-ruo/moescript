@@ -16,12 +16,15 @@ type SelectConfig = {
 class SelectComponent implements OptionComponent<SelectConfig, HTMLSelectElement> {
 	#flag: string;
 	#options: Array<{value: string, name: string}>;
-	#label: string;
+	/**
+	 * noneValue: 是否添加一个空值
+	 */
+	#config?: {noneValue?: boolean, prelabel?: string, label?: string};
 	#id: string;
-	constructor(flag: string, options: Array<{value: string, name: string}>, label: string) {
+	constructor(flag: string, options: Array<{value: string, name: string}>, config?: {noneValue?: boolean, prelabel?: string, label?: string}) {
 		this.#flag = flag;
 		this.#options = options;
-		this.#label = label;
+		this.#config = config;
 		// 生成元素id，确保生成的id唯一
 		this.#id = `${Option.ID_PREFIX}${this.#flag}-select-${randomStr()}`
 	}
@@ -38,11 +41,12 @@ class SelectComponent implements OptionComponent<SelectConfig, HTMLSelectElement
 			falseValue = randomStr();
 		} while(this.#options.some(option => option.value === falseValue));
 		return `<span id="${this.#id}" style="white-space:nowrap;">
+					${this.#config?.prelabel ?? ""}
 					<select style="display:inline">
-						<option value="${falseValue}">--</option>
+						${this.#config?.noneValue ? `<option value="${falseValue}">--</option>` : ""}
 						${optHtml}
 					</select>
-					<span>${this.#label}</span>
+					<span>${this.#config?.label ?? ""}</span>
 				</span>`;
 	}
 	get dom(): JQuery<HTMLSelectElement> {
@@ -54,7 +58,7 @@ class SelectComponent implements OptionComponent<SelectConfig, HTMLSelectElement
 			const selectedIndex = selectElem.selectedIndex;
 			const select = selectElem.value;
 			// 如果选中的是第一个option，则返回{activate: false}
-			if (selectedIndex === 0) {
+			if (this.#config?.noneValue && selectedIndex === 0) {
 				callback({activate: false});
 			} else {
 				callback({activate: true, select});
