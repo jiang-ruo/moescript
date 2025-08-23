@@ -1049,6 +1049,11 @@ declare class Game {
 		 */
 		gainHuntRes: (huntCount: number) => void;
     /**
+     * 派出一次猎人(该方法会同步消耗喵力)
+     * @returns 
+     */
+    sendHunters: () => void;
+    /**
      * 派出所有猎人(该方法会同步消耗喵力)
      * @returns 
      */

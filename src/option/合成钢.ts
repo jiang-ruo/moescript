@@ -178,7 +178,7 @@ class 合成钢 implements Option {
 				this.#config.activate = false;
 				callback(JSON.parse(JSON.stringify(this.#config)));
 			} else {
-				if(this.#config.select === data.select) return;
+				if(this.#config.activate && this.#config.select === data.select) return;
 				if(this.#config.selectVal) {
 					if(this.#config.select === "time") {
 						this.#config.lastSelectTime = this.#config.selectVal;

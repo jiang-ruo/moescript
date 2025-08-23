@@ -41,6 +41,7 @@ class MoeEventManager {
 			MoeEventManager.instance.#tabRender(); // 代理tab渲染事件
 			MoeEventManager.instance.#import(); // 代理存档导入事件
 			MoeEventManager.instance.#unlock(); // 代理解锁事件
+			MoeEventManager.instance.#hunt(); // 代理派出猎人事件
 		}
 		return MoeEventManager.instance;
 	}
@@ -110,9 +111,17 @@ class MoeEventManager {
 			this.#runListener("解锁", this.#unlockQueue, lock);
 		}
 	}
+	#huntQueue: {[key: string]: (huntCount: number) => void} = {};
+	#hunt() {
+		const hunt = game.village.gainHuntRes;
+		game.village.gainHuntRes = (huntCount: number) => {
+			hunt.call(game.village, huntCount);
+			this.#runListener("派出猎人", this.#huntQueue, huntCount);
+		}
+	}
 
 	/**
-	 * 注册事件
+	 * 注册/监听游戏事件
 	 */
 	on = {
 		/**
@@ -153,10 +162,19 @@ class MoeEventManager {
 		unlock: (flag: string, fn: (lock: LockType) => void) => {
 			if(flag in this.#unlockQueue) throw new Error(`游戏解锁事件注册失败，标识【${flag}】已存在，请更换标识。`);
 			this.#unlockQueue[flag] = fn;
+		},
+		/**
+		 * 派出猎人事件
+		 * @param flag 
+		 * @param fn 
+		 */
+		hunt: (flag: string, fn: (huntCount: number) => void) => {
+			if(flag in this.#huntQueue) throw new Error(`派出猎人事件注册失败，标识【${flag}】已存在，请更换标识。`);
+			this.#huntQueue[flag] = fn;
 		}
 	}
 	/**
-	 * 解除事件
+	 * 解除监听
 	 */
 	off = {
 		pause: (flag: string) => {
@@ -172,6 +190,9 @@ class MoeEventManager {
 		},
 		unlock: (flag: string) => {
 			delete this.#unlockQueue[flag];
+		},
+		hunt: (flag: string) => {
+			delete this.#huntQueue[flag];
 		}
 	}
 

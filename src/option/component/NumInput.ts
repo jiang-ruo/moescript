@@ -26,7 +26,7 @@ class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 		const min = this.#config.min ? `min="${this.#config.min}"` : "";
 		const max = this.#config.max ? `max="${this.#config.max}"` : "";
 		const step = this.#config.step ? `step="${this.#config.step}"` : "";
-		const value = status ? `value="${status}"` : "";
+		const value = status !== undefined ? `value="${status}"` : "";
 		const range = `[${this.#config.min ?? "-∞"}, ${this.#config.max ?? "+∞"}]`;
 		return `<span id="${this.#id}" style="white-space:nowrap;">
 					${this.#config.prelabel ?? ""}
