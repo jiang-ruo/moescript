@@ -11,6 +11,13 @@ import { timeobj } from "./util/time";
 import { setting } from "./store";
 import { TabId, TechName } from "./kittensgame";
 
+export interface Condition {
+	// 判断条件为 game.science.get("calendar").researched === true
+	science?: TechName[];
+	// 判断条件为 game.tabs.visible === true
+	tab?: TabId[];
+}
+
 export abstract class Option {
 	static ALL_CLASS = "moe-moescript";
 	static CLASS_PREFIX = "moe-moescript-";
@@ -31,12 +38,7 @@ export abstract class Option {
 	/**
 	 * 显示当前选项的条件
 	 */
-	abstract condition?: {
-		// 判断条件为 game.science.get("calendar").researched === true
-		science?: TechName[];
-		// 判断条件为 game.tabs.visible === true
-		tab?: TabId[];
-	}
+	abstract condition?: Condition
 
 	/**
 	 * 对当前选项的功能描述

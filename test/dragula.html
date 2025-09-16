@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/dragula@3.7.3/dist/dragula.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dragula@3.7.3/dist/dragula.min.css">
+</head>
+<body>
+    <style>
+        /* .moe-queue-move-handle {
+            width: 20px;
+            cursor: move;
+            user-select: none;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-grip-vertical" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg>');
+            background-repeat: repeat-y;
+            background-size: 20px 20px;
+        } */
+        .sub_move {
+            display: flex;
+        }
+        
+        .sub_move::before {
+            content: "";
+            display: block;
+            width: 20px;
+            cursor: move;
+            user-select: none;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-grip-vertical" viewBox="0 0 16 16"><path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg>');
+            background-repeat: repeat-y;
+            background-size: 20px 24px;
+        }
+        .active {
+            --folder-bg: #ffaecb;
+            --folder-border-color: #ff98be;
+        }
+        div.move {
+            --folder-width: 35px;
+            --folder-height: 15px;
+            --folder-border-radius: 2px;
+            --folder-bg: #cccccc;
+            --folder-border-color: #cccccc;
+ 
+            position: relative;
+            margin: calc(var(--folder-height) + 2px) auto 0;
+            border-radius: 0 var(--folder-border-radius) var(--folder-border-radius) var(--folder-border-radius);
+            border: 1px solid var(--folder-border-color);
+        }
+        .move::before {
+            position: absolute;
+            top: calc(0px - var(--folder-height));
+            left: 0;
+            background-color: var(--folder-bg);
+            width: var(--folder-width);
+            height: var(--folder-height);
+            border-radius: var(--folder-border-radius) 0 0 0;
+            content: '';
+            cursor: move;
+        }
+        .move::after {
+            position: absolute;
+            top: calc(0px - var(--folder-height));
+            left: var(--folder-width);
+            /* height: var(--folder-height); */
+            border-top: var(--folder-height) solid white;
+            border-left: var(--folder-height) solid var(--folder-bg);
+            content: '';
+            cursor: move;
+        }
+    </style>
+    <div id="left">
+        <p><span class="handle">+</span>1</p>
+        <p><span class="handle">+</span>2</p>
+        <p>3</p>
+    </div>
+    <div id="right">
+        <p><span class="handle">+</span>4</p>
+        <p><span class="handle">+</span>5</p>
+        <p>6</p>
+    </div>
+    <script>
+        const drake = dragula([document.getElementById('left'), document.getElementById('right')], {
+            moves: function (el, container, handle) {
+                // 选中handle元素时，才能拖动
+                return handle.classList.contains('handle');
+            }
+        });
+        /**
+         * 监听移动事件
+         * @param el
+         * @param target 目标容器
+         * @param source 源容器
+         * @param sibling el(移动后)的后一个元素
+         */
+        drake.on('drop', function (el, target, source, sibling) {
+            console.log(el, target, source, sibling);
+        });
+    </script>
+    <style>
+        #left, #right {
+            width: 200px;
+            height: 200px;
+            border: 1px solid #000;
+        }
+        #three {
+            width: 200px;
+            /* border: 1px solid #000; */
+        }
+    </style>
+    <div id="three">
+        <div class="move">1</div>
+        <div class="move">2</div>
+        <div class="move">3</div>
+        <div class="move">4</div>
+        <div class="move">5</div>
+        <div class="move">6</div>
+        <div class="move">
+            <div>
+                <div class="sub_move">7</div>
+                <div class="sub_move">8</div>
+                <div class="sub_move">9</div>
+                <div class="sub_move">10</div>
+                <div class="sub_move">11</div>
+                <div class="sub_move">12</div>
+                <div class="sub_move">13</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const drake2 = dragula([document.getElementById('three')], {
+            moves: function (el, container, handle) {
+                return handle.classList.contains('move');
+            }
+        });
+        drake2.on('drop', function (el, target, source, sibling) {
+            console.log(el, target, source, sibling);
+        });
+        setTimeout(() => {
+            // 添加<div class="move">6</div>
+            document.getElementById('three').insertAdjacentHTML("beforeend", '<div class="move">14</div>');
+        }, 3 * 1000);
+    </script>
+</body>
+</html>

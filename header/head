@@ -9,8 +9,10 @@
 // @match		https://zhaolinxu.github.io/cat-zh/*
 // @match		https://lolitalibrary.com/maomao/*
 // @match		https://kittensgame.com/web/*
+// @resource	dragula_css https://cdn.jsdelivr.net/npm/dragula@3.7.3/dist/dragula.min.css
 // @grant		unsafeWindow
 // @grant		GM_addStyle
+// @grant		GM_getResourceText
 // @license		GPL-3.0
 // 
 // ==/UserScript==

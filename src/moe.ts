@@ -6,7 +6,7 @@
 import { getLogger } from "./util/logger";
 const log = getLogger("moe", "console");
 const moe = getLogger("moe", "moe");
-import {Game, TabId, LockType} from "./kittensgame";
+import {Game, TabId, LockType, QueueType} from "./kittensgame";
 import {view} from "./view";
 import { option } from "./loader";
 import { setting } from "./store";
@@ -42,6 +42,7 @@ class MoeEventManager {
 			MoeEventManager.instance.#import(); // 代理存档导入事件
 			MoeEventManager.instance.#unlock(); // 代理解锁事件
 			MoeEventManager.instance.#hunt(); // 代理派出猎人事件
+			MoeEventManager.instance.#addQueue(); // 代理任务队列添加事件
 		}
 		return MoeEventManager.instance;
 	}
@@ -72,7 +73,7 @@ class MoeEventManager {
 			this.#runListener("游戏暂停/恢复", this.#pauseQueue, isPaused);
 		}
 	}
-	#renderQueue: {[key in TabId]?: {[key: string]: (tabContainer: HTMLElement) => void}} = {};
+	#renderQueue: {[key in (TabId | "Queue" | "Log")]?: {[key: string]: (tabContainer?: HTMLElement) => void}} = {};
 	/**
 	 * 游戏tab渲染事件
 	 */
@@ -88,16 +89,33 @@ class MoeEventManager {
 				this.#runListener(`${tab.tabName}tab渲染`, this.#renderQueue[id] ?? {}, tabContainer);
 			}
 		}
+		
+		if(game.ui.loadQueue) {
+			const queueLoader = game.ui.loadQueue;
+			this.#renderQueue["Queue"] = {};
+			game.ui.loadQueue = () => {
+				queueLoader.call(game.ui);
+				this.#runListener("任务队列渲染", this.#renderQueue["Queue"] ?? {});
+			}
+			const logLoader = game.ui.loadLog;
+			this.#renderQueue["Log"] = {};
+			game.ui.loadLog = () => {
+				logLoader.call(game.ui);
+				this.#runListener("日志渲染", this.#renderQueue["Log"] ?? {});
+			}
+		}
 	}
 	#importQueue: {[key: string]: (save: string) => void} = {};
 	/**
 	 * 游戏存档导入事件
 	 */
 	#import() {
-		const saveImport = game.saveImport;
-		game.saveImport = (save: string) => {
-			saveImport.call(game, save);
-			this.#runListener("游戏导入", this.#importQueue, save);
+		const saveImport = game.saveImportDropboxText;
+		game.saveImportDropboxText = (save: string, callback: (err?: Error) => void) => {
+			saveImport.call(game, save, (e) => {
+				callback(e);
+				this.#runListener("游戏导入", this.#importQueue, save);
+			});
 		}
 	}
 	#unlockQueue: {[key: string]: (lock: LockType) => void} = {};
@@ -119,6 +137,15 @@ class MoeEventManager {
 			this.#runListener("派出猎人", this.#huntQueue, huntCount);
 		}
 	}
+	#queueAdd: {[key: string]: (name: string, type: QueueType, label: string, addAll?: boolean) => void} = {}
+	#addQueue() {
+		if(!game.time.queue) return;
+		const addToQueue = game.time.queue.addToQueue;
+		game.time.queue.addToQueue = (name: string, type: QueueType, label: string, addAll?: boolean) => {
+			addToQueue.call(game.time.queue, name, type, label, addAll);
+			this.#runListener("任务队列添加", this.#queueAdd, name, type, label, addAll);
+		}
+	}
 
 	/**
 	 * 注册/监听游戏事件
@@ -134,12 +161,12 @@ class MoeEventManager {
 			this.#pauseQueue[flag] = fn;
 		},
 		/**
-		 * tab页渲染事件，
+		 * ui渲染事件，渲染tab页时，会传入tabContainer参数，渲染Queue和Log时，无任何入参
 		 * @param tabId 
 		 * @param flag 
 		 * @param fn 
 		 */
-		render: (tabId: TabId, flag: string, fn: (tabContainer: HTMLElement) => void) => {
+		render: (tabId: TabId | "Queue" | "Log", flag: string, fn: (tabContainer?: HTMLElement) => void) => {
 			const queue = this.#renderQueue[tabId];
 			if(!queue) throw new Error(`【${tabId}】tab不存在，请检查是否加载。`);
 			if(flag in queue) throw new Error(`${tabId}tab渲染事件注册失败，标识【${flag}】已存在，请更换标识。`);
@@ -171,6 +198,15 @@ class MoeEventManager {
 		hunt: (flag: string, fn: (huntCount: number) => void) => {
 			if(flag in this.#huntQueue) throw new Error(`派出猎人事件注册失败，标识【${flag}】已存在，请更换标识。`);
 			this.#huntQueue[flag] = fn;
+		},
+		/**
+		 * 任务队列添加事件
+		 * @param flag 
+		 * @param fn 
+		 */
+		queueAdd: (flag: string, fn: (name: string, type: QueueType, label: string, addAll?: boolean) => void) => {
+			if(flag in this.#queueAdd) throw new Error(`任务队列添加事件注册失败，标识【${flag}】已存在，请更换标识。`);
+			this.#queueAdd[flag] = fn;
 		}
 	}
 	/**
@@ -180,7 +216,7 @@ class MoeEventManager {
 		pause: (flag: string) => {
 			delete this.#pauseQueue[flag];
 		},
-		render: (tabId: TabId, flag: string) => {
+		render: (tabId: TabId | "Queue" | "Log", flag: string) => {
 			const queue = this.#renderQueue[tabId];
 			if(!queue) return;
 			delete queue[flag];
@@ -193,6 +229,9 @@ class MoeEventManager {
 		},
 		hunt: (flag: string) => {
 			delete this.#huntQueue[flag];
+		},
+		queueAdd: (flag: string) => {
+			delete this.#queueAdd[flag];
 		}
 	}
 

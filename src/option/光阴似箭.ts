@@ -31,11 +31,12 @@ class 光阴似箭 extends RadioOption {
 		this.#run();
 		const event = Moe.getInstance().event.on;
 		// 注册暂停事件
-		event.pause(this.flag, () => {
-			this.#run();
+		event.pause(this.flag, (isPaused) => {
+			if(!isPaused) this.#run();
 		});
 		// 注册存档导入事件
-		event.import(this.flag, () => {this.#run();
+		event.import(this.flag, () => {
+			this.#run();
 		});
 	}
 	/**

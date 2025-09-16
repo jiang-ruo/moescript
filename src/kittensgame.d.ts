@@ -905,14 +905,29 @@ declare class Game {
   decompressLZData(lzData: string): string;
   /**
    * 导入存档
+   * 异步方法，底层是this.load();
+   * saveImport -> saveImportDropboxText -> load
    * @param save 
    */
-  saveImport(save: string): void;
+  saveImport(save: string);
+  /**
+   * 导入存档
+   * 异步方法，底层是this.load();
+   * @param save 
+   * @param callback 回调，成功则无入参，失败则传入错误
+   */
+  saveImportDropboxText(save: string, callback: (err?: Error) => void);
+  /**
+   * 加载游戏数据，在加载网页和加载村当时调用
+   */
+  load(): void;
 
   unlock(lock: LockType): void;
 
   telemetry: {
+    // 主版本号
     version: string;
+    // 小版本号
     buildRevision: number;
     // 一个存档的唯一标识
     guid: string;
@@ -984,7 +999,7 @@ declare class Game {
         /**
          * 任务项目的数量
          */
-        val: number;
+        value: number;
       }>;
       /**
        * 可用于队列的项类型
@@ -1037,6 +1052,19 @@ declare class Game {
      */
     hasRes(price: Array<{name: string, val: number}>, amount): boolean;
 	};
+
+  ui: {
+    /**
+     * 渲染任务队列
+     * @since 1494
+     */
+    loadQueue: () => void;
+    /**
+     * 渲染日志
+     * @since 1494
+     */
+    loadLog: () => void;
+  }
 
 	tabs: Tab[];
 
@@ -1107,6 +1135,12 @@ declare class Game {
 
   }
 
+  /**
+   * 获取资源合成加成
+   * @param res 资源名称
+   * @returns 合成的加成，总合成数=1+加成
+   */
+  getResCraftRatio(res: ResourceName): number;
 	// 里面存放的是工坊中的可升级项
 	workshop: {
     /**
