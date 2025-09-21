@@ -4,6 +4,8 @@
  * @title
  */
 
+import { getLogger } from "../../util/logger";
+const moe = getLogger("src/option/component/NumInput");
 import { randomStr } from "../../util/str";
 import { OptionComponent, Option } from "../../view";
 
@@ -30,7 +32,7 @@ class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 		const range = `[${this.#config.min ?? "-∞"}, ${this.#config.max ?? "+∞"}]`;
 		return `<span id="${this.#id}" style="white-space:nowrap;">
 					${this.#config.prelabel ?? ""}
-					<input type="number" style="width:60px;" 
+					<input type="number" style="width:60px;"
 						${min}
 						${max}
 						${step}
@@ -42,6 +44,26 @@ class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
 	}
 	get dom(): JQuery<HTMLInputElement> {
 		return $(`#${this.#id}`);
+	}
+	set val(value: number) {
+		if(isNaN(value)) {
+			moe.error(`[${this.#flag}]NumInputComponent: 错误value值[${value}]`);
+			return;
+		}
+		if(this.#config.min && value < this.#config.min) {
+			value = this.#config.min;
+		}
+		if(this.#config.max && value > this.#config.max) {
+			value = this.#config.max;
+		}
+		this.dom.find('input').val(value.toString());
+	}
+	get val(): number {
+		const val = Number(this.dom.find('input').val());
+		if(isNaN(val)) {
+			return NaN;
+		}
+		return val;
 	}
 	bind(callback: (status: number) => void): void {
 		// 给input元素绑定修改事件

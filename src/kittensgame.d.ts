@@ -1021,6 +1021,11 @@ declare class Game {
        * @param addAll 是否添加到队列上限
        */
       addToQueue(name: string, type: QueueType, label: string, addAll?: boolean): void;
+      /**
+       * 检测任务队列中的第一个任务是否满足条件，
+       * 满足条件则执行任务，并将其从队列中移除
+       */
+      update: () => void;
     }
 	}
 
@@ -1147,12 +1152,12 @@ declare class Game {
      * 制作资源
      * @param res 资源名称
      * @param amt 制作数量
-     * @param suppressUndo 是否禁止记录撤销(true 不撤销)
+     * @param suppressUndo 是否禁止记录撤销(true 不允许撤销)
      * @param forceAll 资源不足时是否退化为“尽可能合成全部”（布尔，true 时会调用 craftAll）
      * @param bypassResourceCheck 是否绕过资源检查是否跳过资源充足性检查（布尔，true 时不做 hasRes 检查，直接扣资源）
      * @returns 表示是否成功执行合成或降级合成。
      */
-    craft: (res: CraftName, amt: number, suppressUndo: boolean, forceAll: boolean, bypassResourceCheck: boolean) => boolean;
+    craft: (res: CraftName, amt: number, suppressUndo?: boolean, forceAll?: boolean, bypassResourceCheck?: boolean) => boolean;
     craftAll(res: CraftName): void;
 
     /**

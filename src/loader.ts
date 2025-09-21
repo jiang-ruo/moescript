@@ -47,21 +47,27 @@ export namespace Queue {
 
 	const queueFunction: QueueFunction[] = [
 
-	]
+	];
+
+	function isQueueFunction(option: Option | QueueFunction): option is QueueFunction {
+		// if(typeof option !== "object" || option === null) return false;
+		if(!("label" in option)) return false;
+		if ("onceable" in option && "once" in option && typeof option.once === "function") {
+			return true;
+		}
+		if("repeat" in option && typeof option.repeat === "function"
+			&& "until" in option && typeof option.until === "function") {
+			return true;
+		}
+		return false;
+	}
 
 	export function load(): readonly QueueFunction[] {
 		// 从option中获取QueueFunction
 		const options = option.load();
 		const rs: QueueFunction[] = [...queueFunction];
 		for (const option of options) {
-			let add = false;
-			if ("once" in option && typeof option.once === "function") {
-				add = true;
-			}
-			if ("util" in option && typeof option.util === "function") {
-				add = true;
-			}
-			if (add) {
+			if(isQueueFunction(option)) {
 				rs.push(option);
 			}
 		}
