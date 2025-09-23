@@ -6,10 +6,11 @@
 import { getLogger } from "../util/logger";
 const log = getLogger("option/观测天空", "console");
 const moe = getLogger("option/观测天空", "moe");
-import { RadioOption } from "./class/Radio";
 import { Moe } from "../moe";
+import { RadioComponent } from "./component/Radio";
+import { Option } from "../view";
 
-class 观测天空 extends RadioOption {
+class 观测天空 implements Option{
 	index?: number;
 	panel = "杂项";
 	name = "自动观测天文现象";
@@ -21,6 +22,7 @@ class 观测天空 extends RadioOption {
 	flag = "观测天空";
 	crossSaver = true;
 
+	#radio: RadioComponent = new RadioComponent(this.flag, this.name);
 	#observe?: MutationObserver;
 	/**
 	 * 选项开启时，进行事件绑定。
@@ -72,10 +74,10 @@ class 观测天空 extends RadioOption {
 	}
 	html(activate: boolean): string {
 		if(activate) this.#activate();
-		return super.html(activate);
+		return this.#radio.html(activate);
 	};
 	bind(callback: (activate: boolean) => void): void {
-		super.bind((activate: boolean) => {
+		this.#radio.bind((activate: boolean) => {
 			callback(activate);
 			if(activate) {
 				this.#activate();

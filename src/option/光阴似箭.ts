@@ -8,9 +8,10 @@ import { getLogger } from "../util/logger";
 const moe = getLogger("option/光阴似箭", "moe");
 import { TechName } from "../kittensgame";
 import { Moe } from "../moe";
-import { RadioOption } from "./class/Radio";
+import { RadioComponent } from "./component/Radio";
+import { Option } from "../view";
 
-class 光阴似箭 extends RadioOption {
+class 光阴似箭 implements Option {
 	index?: number;
 	panel: string = "时间";
 	name: string = "自动开启【光阴似箭】";
@@ -56,14 +57,15 @@ class 光阴似箭 extends RadioOption {
 		game.time.isAccelerated = true;
 		moe.debug("开启【光阴似箭】");
 	}
+	#radio: RadioComponent = new RadioComponent(this.flag, this.name);
 	html(activate: boolean): string {
 		// 进入游戏时
 		if(activate) this.#activate();
-		return super.html(activate);
+		return this.#radio.html(activate);
 	};
 	bind(callback: (activate: boolean) => void): void {
 		// 开启选项时
-		super.bind((activate: boolean) => {
+		this.#radio.bind((activate: boolean) => {
 			callback(activate);
 			if(activate) {
 				this.#activate();
