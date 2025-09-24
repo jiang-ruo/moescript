@@ -5,112 +5,88 @@
  */
 import { getLogger } from "../../util/logger";
 const moe = getLogger("src/option/component/Select");
-import { randomStr } from "../../util/str";
-import { OptionComponent, Option } from "../../view"
+import { OptionComponent, MoeDom, createMoeDom } from "../../view"
 
-type SelectConfig = {
-	activate: false;
-} | {
-	activate: true;
-	select: string;
-}
-
-class SelectComponent implements OptionComponent<SelectConfig, HTMLSelectElement> {
-	#flag: string;
-	#options: Array<{value: string, name: string, disable?: boolean}>;
-	/**
-	 * noneValue: 是否添加一个空值
-	 */
-	#config?: {noneValue?: boolean, prelabel?: string, label?: string};
-	#id: string;
-	constructor(flag: string, options: Array<{value: string, name: string, disable?: boolean}>, config?: {noneValue?: boolean, prelabel?: string, label?: string}) {
-		this.#flag = flag;
-		this.#options = options;
-		this.#config = config;
-		// 生成元素id，确保生成的id唯一
-		this.#id = `${Option.ID_PREFIX}${this.#flag}-select-${randomStr()}`
+class SelectComponent<K extends string> implements OptionComponent<string, "prelabel" | "label" | "select"> {
+	dom: MoeDom<"prelabel" | "label" | "select">;
+	constructor(options: Array<{value: string, name: string, disable?: boolean}>,
+		option?: {prelabel?: string, label?: string}) {
+		// 构造dom节点
+		const prelabel = document.createTextNode(option?.prelabel ?? "");
+		const label = document.createTextNode(option?.label ?? "");
+		const select = $(`<select style="display:inline"></select>`);
+		/**
+		 * <span style="white-space:nowrap;">
+		 * 		prelabel
+		 * 		<select style="display:inline"></select>
+		 * 		label
+		 * </span>
+		 */
+		const dom = $(`<span style="white-space:nowrap;"></span>`).append(prelabel, select, label);
+		this.dom = createMoeDom(dom.get(0) as HTMLElement);
+		this.dom.set("prelabel", prelabel);
+		this.dom.set("label", label);
+		this.dom.set("select", select.get(0) as Node);
+		// 给select添加Option
+		this.update(options);
 	}
-	html(status?: SelectConfig): string {
-		status = status ?? {activate: false}
-		const optHtml = this.#buildOption(status?.activate && status.select ? status.select : undefined);
-		return `<span id="${this.#id}" style="white-space:nowrap;">
-					${this.#config?.prelabel ?? ""}
-					<select style="display:inline">
-						${optHtml}
-					</select>
-					<span>${this.#config?.label ?? ""}</span>
-				</span>`;
+	get $dom(): JQuery<HTMLElement> {
+		return $(this.dom.ele);
 	}
-	get dom(): JQuery<HTMLSelectElement> {
-		return $(`#${this.#id}`);
+	get val(): K {
+		return $(this.dom.select!).val() as K;
 	}
 	/**
-	 * @param value string - 选项的value值
+	 * @param value K - 选项的value值
 	 * @param value number - 选项的index值
 	 */
-	set val(value: string | number | undefined) {
+	set val(value: K | number | undefined) {
+		const select = $(this.dom.select!);
 		if(value === undefined) {
-			if(this.#config?.noneValue) {
-				// 选择第一个选项
-				this.dom.find('select').prop('selectedIndex', 0);
-			} else {
-				moe.error(`[${this.#flag}]SelectCompoent: nonValue为false，select选项无法设置为[undefined]`);
-			}
+			// 将select的selectedIndex设置为-1，即未选择状态
+			select.prop('selectedIndex', -1);
 			return;
 		}
 		if(typeof value === "number") {
-			if(value < 0 || value >= this.#options.length) {
-				moe.error(`[${this.#flag}]SelectCompoent: 不存在第[${value}]个选项`);
-				return;
+			const opts = select.find('option');
+			if(value < 0 || value >= opts.length) {
+				const error = `SelectCompoent: 不存在第[${value}]个选项`;
+				moe.error(error);
+				throw new Error(error);
 			}
-			if(this.#config?.noneValue) value++;
-			this.dom.find('select').prop('selectedIndex', value);
+			select.prop('selectedIndex', value);
 		} else if(typeof value === "string") {
-			if(!this.#options.some(option => option.value === value)) {
-				moe.error(`[${this.#flag}]SelectCompoent: value值[${value}]不存在`);
-				return;
-			}
-			this.dom.find('select').val(value);
+			select.val(value);
 		}
 	}
-	get val(): string {
-		return this.dom.find('select').val() as string;
-	}
-	#buildOption(select?: string) {
-		// 随机生成一个不再optins.value中的字符串
-		let falseValue = "";
-		do {
-			falseValue = randomStr();
-		} while(this.#options.some(option => option.value === falseValue));
-		let optHtml = this.#config?.noneValue ? `<option value="${falseValue}">--</option>` : "";
-		for(const option of this.#options) {
-			const selected = select === option.value ? 'selected' : '';
-			const disable = option.disable ? 'disabled' : '';
-			optHtml += `<option value="${option.value}" ${selected} ${disable}>${option.name}</option>`;
-		}
-		return optHtml;
+	create(config: K | undefined, callback: (config: K) => void): JQuery<HTMLElement> {
+		const select = $(this.dom.select!);
+		this.val = config;
+		select.on('change', (e) => {
+			const selectElem = e.currentTarget as HTMLSelectElement;
+			// // 获取选中的是第几个option
+			// const selectedIndex = selectElem.selectedIndex;
+			const select = selectElem.value as K;
+			callback(select);
+		});
+		return this.$dom;
 	}
 	update(options: Array<{value: string, name: string, disable?: boolean}>) {
-		this.#options = options;
-		const select = this.dom.find('select');
+		const select = $(this.dom.select!);
 		select.empty();
-		select.append(this.#buildOption());
-	}
-	bind(callback: (status: SelectConfig) => void): void {
-		this.dom.find('select').on('change', (e) => {
-			const selectElem = e.currentTarget as HTMLSelectElement;
-			const selectedIndex = selectElem.selectedIndex;
-			const select = selectElem.value;
-			// 如果选中的是第一个option，则返回{activate: false}
-			if (this.#config?.noneValue && selectedIndex === 0) {
-				callback({activate: false});
-			} else {
-				callback({activate: true, select});
-			}
-		});
+		// 
+		let optHtml = "";
+		for(const option of options) {
+			const disable = option.disable ? 'disabled' : '';
+			optHtml += `<option value="${option.value}" ${disable}>${option.name}</option>`;
+		}
+		select.append(optHtml);
+		/**
+		 * 默认选中第一项
+		 */
+		select.prop('selectedIndex', 0);
 	}
 
 }
 
 export {SelectComponent}
-export type {SelectConfig}

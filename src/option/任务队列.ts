@@ -205,18 +205,27 @@ class 任务队列 implements Option {
      */
     get #radio(): RadioComponent {
         if(!this.#radioInstance) {
-            this.#radioInstance = new RadioComponent(this.flag, this.name);
+            this.#radioInstance = new RadioComponent({label: this.name});
         }
         return this.#radioInstance;
     }
     crossSaver = false;
-	html(activate?: boolean | {activate: boolean, task: Array<(GameTaskMeta | MoeTaskMeta)[]>}): string {
-        if(typeof activate === "boolean") {
-            return this.#radio.html(activate);
-        } else {
-            return this.#radio.html(activate?.activate ?? false);
+    dom(config: {activate: boolean, task?: []} | undefined, callback: (config?: {activate: boolean, task?: Array<(GameTaskMeta | MoeTaskMeta)[]>}, option?: {justUpdate?: boolean}) => void): JQuery<HTMLElement> {
+        const activateCallback = (task: Array<(GameTaskMeta | MoeTaskMeta)[]>) => {
+            callback({activate: true, task}, {justUpdate: true});
         }
-	}
+        if(config?.activate) {
+            this.#activate(config.task!, activateCallback);
+        }
+        return this.#radio.create(config?.activate, (activate: boolean) => {
+            if(activate) {
+                this.#activate([], activateCallback);
+            } else {
+                this.#deactivate();
+            }
+            callback({activate, task: this.#queue?.task});
+        });
+    }
     /**
      * 该方法用于在浏览器控制台显示option选项
      */
@@ -239,9 +248,9 @@ class 任务队列 implements Option {
         // moe的回调函数
         callback: (tasks: Array<(GameTaskMeta | MoeTaskMeta)[]>) => void,
         css: HTMLStyleElement;
-        panelSelector: SelectComponent;
-        optionSelector: SelectComponent;
-        typeSelector: SelectComponent;
+        panelSelector: SelectComponent<string>;
+        optionSelector: SelectComponent<string>;
+        typeSelector: SelectComponent<string>;
         numInput: NumInputComponent;
         // 日志按钮点击事件
         logclick?: () => void;
@@ -377,7 +386,8 @@ class 任务队列 implements Option {
     #deactivate() {
         // 取消事件注册
         const event = Moe.getInstance().event;
-        event.off.queueAdd(this.flag);
+        event.off.queueAdd.before(this.flag);
+        event.off.queueAdd.after(this.flag);
         event.off.import(this.flag);
         if(this.#queue) {
             const game = Moe.getInstance().game;
@@ -457,10 +467,10 @@ class 任务队列 implements Option {
             queueOption,
             callback,
             css,
-            panelSelector: new SelectComponent(this.flag, panelOption),
-            optionSelector: new SelectComponent(this.flag, optOption),
-            typeSelector: new SelectComponent(this.flag, this.#meta.typeOption),
-            numInput: new NumInputComponent(this.flag, {min: 1, step: 1, prelabel: "x = "}),
+            panelSelector: new SelectComponent<string>(panelOption),
+            optionSelector: new SelectComponent<string>(optOption),
+            typeSelector: new SelectComponent<string>(this.#meta.typeOption),
+            numInput: new NumInputComponent({min: 1, step: 1, prelabel: "x = "}),
         }
         const mgame = Moe.getInstance();
         const event = mgame.event;
@@ -517,19 +527,16 @@ class 任务队列 implements Option {
         }
 
         const container = $(`#${this.#meta.containerId}`);
-        const queueAdder = `
-        <div id="${this.#meta.queueAdderId}">
-            ${this.#queue!.panelSelector.html({activate: true, select: panelOption[0].value})}
-            ${this.#queue!.optionSelector.html({activate: true, select: optOption[0].value})}
-            <br/>
-            ${this.#queue!.typeSelector.html({activate: true, select: this.#meta.typeOption[0].value})}
-            ${this.#queue!.numInput.html(1)}
-            <button>添加</button>
-        </div>
-        `;
+        const addBtn = $("<button>添加</button>");
+        const queueAdder = $(`<div></div>`).append(this.#queue!.panelSelector.$dom,
+            this.#queue!.optionSelector.$dom,
+            "<br/>",
+            this.#queue!.typeSelector.$dom,
+            this.#queue!.numInput.$dom,
+            addBtn);
         container.append(queueAdder);
         this.#refreshSelect();
-        this.#queue!.panelSelector.bind(({ select }: {activate: boolean, select?: string}) => {
+        this.#queue!.panelSelector.create(panelOption[0].value, (select: string) => {
             // panel的选择事件
             const options = this.#queue!.queueOption.panel(select!);
             const opts: Array<{value: string, name: string}> = [];
@@ -542,10 +549,10 @@ class 任务队列 implements Option {
             this.#queue!.optionSelector.update(opts);
             this.#refreshSelect();
         });
-        this.#queue!.optionSelector.bind(({ select }: {activate: boolean, select?: string}) => {
+        this.#queue!.optionSelector.create(optOption[0].value, (select: string) => {
             this.#refreshSelect(select);
         });
-        $(`#${this.#meta.queueAdderId} > button`).on("click", () => {
+        addBtn.on("click", () => {
             // moe的任务添加事件
             const option = this.#queue!.queueOption.flag(this.#queue!.optionSelector.val);
             if(!option) {
@@ -761,13 +768,13 @@ class 任务队列 implements Option {
             repeat = true;
         }
         if(!repeat) {
-            this.#queue!.typeSelector.dom.hide();
-            this.#queue!.numInput.dom.hide();
+            this.#queue!.typeSelector.$dom.hide();
+            this.#queue!.numInput.$dom.hide();
         } else {
             this.#queue!.typeSelector.val = 0;
             this.#queue!.numInput.val = 1;
-            this.#queue!.typeSelector.dom.show();
-            this.#queue!.numInput.dom.show();
+            this.#queue!.typeSelector.$dom.show();
+            this.#queue!.numInput.$dom.show();
         }
     }
     /**
@@ -787,8 +794,8 @@ class 任务队列 implements Option {
             }
         }
         // 最后一个folder必为空，如果非空，则在最后面添加一个空的folder
-        const folder = this.#queue!.task[this.#queue!.task.length - 1];
-        if(folder.length > 0) {
+        const addLast = this.#queue!.task.length === 0 || this.#queue!.task[this.#queue!.task.length - 1].length > 0;
+        if(addLast) {
             const id = this.#id.next().value;
             this.#queue!.task.push(new Folder(id));
             $(`#${this.#meta.containerId}`).append(this.#meta.container.id(id)``);
@@ -864,23 +871,6 @@ class 任务队列 implements Option {
             }
         }
     }
-	bind(callback: (activate: boolean | {activate: boolean, task?: Array<(GameTaskMeta | MoeTaskMeta)[]>}, justUpdate?: boolean) => void, activate?: boolean | {activate: boolean, task: Array<(GameTaskMeta | MoeTaskMeta)[]>}): void {
-        activate = typeof activate === "boolean" ? {activate: activate, task: []} : activate;
-        const activateCallback = (task: Array<(GameTaskMeta | MoeTaskMeta)[]>) => {
-            callback({activate: true, task}, true);
-        }
-        if(activate?.activate) {
-            this.#activate(activate.task, activateCallback);
-        }
-        return this.#radio.bind((activate: boolean) => {
-            if(activate) {
-                this.#activate([], activateCallback);
-            } else {
-                this.#deactivate();
-            }
-            callback({activate, task: this.#queue?.task});
-        });
-	}
 
     period = timeobj.sec(1);
 

@@ -31,7 +31,13 @@ type ConfigType2 = {
 }
 
 class Setting {
+	/**
+	 * 插件的所有缓存数据
+	 */
 	private config: ConfigType2 = {flags: {}, version: VERSION, save: []};
+	/**
+	 * 当前游戏存档对应的缓存数据
+	 */
 	#data: { guid: string; time: number; flags: { [key: string]: any }; } = {
 		guid: "",
 		time: Date.now(),
@@ -66,6 +72,31 @@ class Setting {
 	}
 
 	/**
+	 * 游戏存档升级到2.1
+	 */
+	#verTo2_1(sver: number) {
+		if(sver < 2.1) {
+			// 升级到2.1
+			log.debug("升级存档到2.0.x版本:", this.config);
+			for(const flag of Object.keys(this.config.flags)) {
+				const val = this.config.flags[flag];
+				if(typeof val === "boolean") {
+					this.config.flags[flag] = {activate: val}
+				}
+			}
+			for(const save of this.config.save) {
+				for(const flag of Object.keys(save.flags)) {
+					const val = save.flags[flag];
+					if(typeof val === "boolean") {
+						save.flags[flag] = {activate: val}
+					}
+				}
+			}
+			this.config.version = "2.1.0";
+		}
+	}
+
+	/**
 	 * 版本无实质性变动，仅修改版本号
 	 */
 	#verToLast(sver: number) {
@@ -77,6 +108,7 @@ class Setting {
 
 	#upgradeFn: Array<(sver: number, game: Game) => void> = [
 		this.#verTo1_0,
+		this.#verTo2_1,
 		this.#verToLast,
 	]
 
@@ -159,12 +191,26 @@ class Setting {
 	}
 
 	set(flag: string, value: any, crossSaver: boolean): void {
-		if(crossSaver) {
-			this.config.flags[flag] = value;
+		if(value === undefined) {
+			this.del(flag, crossSaver);
 		} else {
-			this.#data.flags[flag] = value;
+			if(crossSaver) {
+				this.config.flags[flag] = value;
+			} else {
+				this.#data.flags[flag] = value;
+			}
+			log.debug(`设置${crossSaver ? "跨存档" : "当前存档"}选项 ${flag}:`, value);
+			this.#save();
 		}
-		log.debug(`设置${crossSaver ? "跨存档" : "当前存档"}选项 ${flag}:`, value);
+	}
+
+	del(flag: string, crossSaver: boolean): void {
+		if(crossSaver) {
+			delete this.config.flags[flag];
+		} else {
+			delete this.#data.flags[flag];
+		}
+		log.debug(`删除${crossSaver ? "跨存档" : "当前存档"}选项 ${flag}`);
 		this.#save();
 	}
 }

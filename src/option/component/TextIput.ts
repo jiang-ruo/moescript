@@ -5,41 +5,47 @@
  */
 
 
-import { randomStr } from "../../util/str";
-import { OptionComponent, Option } from "../../view";
+import { OptionComponent, MoeDom, createMoeDom } from "../../view";
 
-class TextInputComponent implements OptionComponent<string, HTMLInputElement> {
-	#flag: string;
-	#config: {placeholder?: string, label?: string, prelabel?: string};
-	#id: string;
-	constructor(flag: string, config: {placeholder?: string, label?: string, prelabel?: string}) {
-		this.#flag = flag;
-		this.#config = config;
-		// 生成元素id，确保生成的id唯一
-		this.#id = `${Option.ID_PREFIX}${this.#flag}-textinput-${randomStr()}`
+class TextInputComponent implements OptionComponent<string, "prelabel" | "label" | "input"> {
+	dom: MoeDom<"prelabel" | "label" | "input">;
+	constructor(option?: {placeholder?: string, label?: string, prelabel?: string}) {
+		const prelabel = document.createTextNode(option?.prelabel ?? "");
+		const label = document.createTextNode(option?.label ?? "");
+		const input = $(`<input type="text" style="width:120px;"
+			${option?.placeholder ? `placeholder="${option?.placeholder}"` : ""}/>`);
+		/**
+		 * <span style="white-space:nowrap;">
+		 * 		prelabel
+		 * 		<input/>
+		 * 		label
+		 * </span>
+		 */
+		const dom = $(`<span style="white-space:nowrap;"></span>`).append(prelabel, input, label);
+		this.dom = createMoeDom(dom.get(0) as HTMLElement);
+		this.dom.set("prelabel", prelabel);
+		this.dom.set("label", label);
+		this.dom.set("input", input.get(0) as Node);
     }
-    get data(): string | undefined {
-        const val = $(`#${this.#id}`).find('input').val();
+	get $dom(): JQuery<HTMLElement> {
+		return $(this.dom.ele);
+	}
+    get val(): string | undefined {
+        const val = $(this.dom.input!).val() as string | undefined;
         return val;
     }
-	html(status?: string | undefined): string {
-        const placeholder = this.#config.placeholder ? `placeholder="${this.#config.placeholder}"` : "";
-		return `<span id="${this.#id}" style="white-space:nowrap;">
-                    ${this.#config.prelabel ?? ""}
-					<input type="text" style="width:120px;" 
-						${status}
-                        ${placeholder}
-					>${this.#config.label ?? ""}
-				</span>`;
+	set val(value: string | undefined) {
+		const input = $(this.dom.input!);
+		input.val(value ?? "");
 	}
-	get dom(): JQuery<HTMLInputElement> {
-		return $(`#${this.#id}`);
-	}
-	bind(callback: (status: string) => void): void {
-		this.dom.find('input').on('change', (e) => {
-			const val = $(e.currentTarget).val();
+	create(config: string | undefined, callback: (config: string) => void): JQuery<HTMLElement> {
+		const input = $(this.dom.input!);
+		input.val(config ?? "");
+		input.on('change', (e) => {
+			const val = $(e.currentTarget).val() as string | undefined;
 			callback(val ?? "");
 		});
+		return this.$dom;
 	}
 
 }

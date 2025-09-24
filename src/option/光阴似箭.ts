@@ -57,16 +57,11 @@ class 光阴似箭 implements Option {
 		game.time.isAccelerated = true;
 		moe.debug("开启【光阴似箭】");
 	}
-	#radio: RadioComponent = new RadioComponent(this.flag, this.name);
-	html(activate: boolean): string {
+	dom(config: {activate: boolean} | undefined, callback: (config?: {activate: boolean}, option?: {justUpdate?: boolean}) => void): JQuery<HTMLElement> {
 		// 进入游戏时
-		if(activate) this.#activate();
-		return this.#radio.html(activate);
-	};
-	bind(callback: (activate: boolean) => void): void {
-		// 开启选项时
-		this.#radio.bind((activate: boolean) => {
-			callback(activate);
+		if(config?.activate) this.#activate();
+		return new RadioComponent({label: this.name}).create(config?.activate, (activate: boolean) => {
+			callback({activate});
 			if(activate) {
 				this.#activate();
 			} else {

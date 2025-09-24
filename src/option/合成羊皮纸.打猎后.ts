@@ -8,8 +8,7 @@ const log = getLogger("option/合成羊皮纸.打猎后", "console");
 const moe = getLogger("option/合成羊皮纸.打猎后", "moe");
 import { Moe } from "../moe";
 import { NumInputComponent } from "./component/NumInput";
-import { SelectComponent, SelectConfig } from "./component/Select";
-import { Option } from "../view";
+import { SelectComponent } from "./component/Select";
 
 type ConfigType = {
 	activate: boolean,
@@ -35,28 +34,24 @@ class 打猎后合成羊皮纸 {
 	};
 	flag = "合成羊皮纸-打猎后";
 	crossSaver = true;
-	#config = {
+	#config: ConfigType = {
 		activate: false,
 		val: 0,
 		select: "number"
 	}
 	#numInput?: NumInputComponent;
-	#select: SelectComponent = new SelectComponent(this.flag, [
-        {value: "number", name: "次"},
-        {value: "threshold", name: "%"},
-	]);
-	#loadHtml(callback: (config: ConfigType, justUpdate?: boolean) => void): void {
+	#container?: JQuery<HTMLSpanElement>;
+	#loadHtml(callback: (config: ConfigType) => void): void {
 		let hasDe = false;
 		if(this.#config.select === "number") {
-			this.#numInput = new NumInputComponent(this.flag, {min: 0, step: 1, label: "次"});
+			this.#numInput = new NumInputComponent({min: 0, step: 1, label: "次"});
 		} else if(this.#config.select === "threshold") {
-			this.#numInput = new NumInputComponent(this.flag, {min: 0, max: 100, step: 1, label: "%", prelabel: "可合成次数"});
+			this.#numInput = new NumInputComponent({min: 0, max: 100, step: 1, label: "%", prelabel: "可合成次数"});
 			hasDe = true;
 		}
-		const container = $(`#${Option.ID_PREFIX}${this.flag}`);
+		const container = this.#container!;
 		container.empty();
-		container.html(this.#numInput!.html(this.#config.val) + (hasDe ? "的" : ""));
-		this.#numInput!.bind((val) => {
+		const num = this.#numInput!.create(this.#config.val, (val: number) => {
 			if(val > 0) {
 				if(!this.#config.activate) {
 					this.#config.activate = true;
@@ -74,14 +69,22 @@ class 打猎后合成羊皮纸 {
 			}
 			callback(JSON.parse(JSON.stringify(this.#config)));
 		});
+		container.append(num, (hasDe ? "的" : ""));
 	};
 	// 打猎后自动合成(可合成次数)[number][次/%]羊皮纸
-	html(config: ConfigType): string {
+	dom(config: ConfigType | undefined, callback: (config?: ConfigType, option?: { justUpdate?: boolean; }) => void): JQuery<HTMLElement> {
 		if(config) this.#config = config;
-		return `打猎后自动合成<span id="${Option.ID_PREFIX}${this.flag}"></span>
-		${this.#select.html({activate: true, select: this.#config.select})}羊皮纸`;
-	};
-	bind(callback: (config: ConfigType, justUpdate?: boolean) => void): void {
+		const select = new SelectComponent<"number" | "threshold">([
+			{value: "number", name: "次"},
+			{value: "threshold", name: "%"},
+		]).create(this.#config.select, (select: "number" | "threshold") => {
+			if(select === this.#config.select) return;
+			this.#config.select = select;
+			callback(JSON.parse(JSON.stringify(this.#config)), {justUpdate: true});
+			this.#loadHtml(callback);
+		});
+		this.#container = $(`<span></span>`);
+		
 		this.#loadHtml(callback);
 		if(this.#config.activate) {
 			const event = Moe.getInstance().event;
@@ -89,14 +92,12 @@ class 打猎后合成羊皮纸 {
 				this.script();
 			});
 		}
-		this.#select.bind((data: SelectConfig) => {
-			const select = (data as {activate: true, select: "number" | "threshold"}).select!;
-			if(select === this.#config.select) return;
-			this.#config.select = select;
-			callback(JSON.parse(JSON.stringify(this.#config)), true);
-			this.#loadHtml(callback);
-		});
-	};
+
+		return $().add(document.createTextNode("打猎后自动合成"))
+		.add(this.#container!)
+		.add(select)
+		.add(document.createTextNode("羊皮纸"));
+	}
 	#from: "furs" = "furs";
 	#to = "parchment";
 	/**

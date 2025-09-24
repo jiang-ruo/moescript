@@ -4,87 +4,97 @@
  * @title
  */
 
-import { getLogger } from "../../util/logger";
-const moe = getLogger("src/option/component/NumInput");
-import { randomStr } from "../../util/str";
-import { OptionComponent, Option } from "../../view";
+// import { getLogger } from "../../util/logger";
+// const moe = getLogger("src/option/component/NumInput");
+import { OptionComponent, MoeDom, createMoeDom } from "../../view";
 
-class NumInputComponent implements OptionComponent<number, HTMLInputElement> {
-	#flag: string;
-	#config: {min?: number, max?: number, step?: number, prelabel?: string, label?: string};
-	#id: string;
-	constructor(flag: string, config: {min?: number, max?: number, step?: number, prelabel?: string, label?: string}) {
-		this.#flag = flag;
-		this.#config = config;
-		// 生成元素id，确保生成的id唯一
-		this.#id = `${Option.ID_PREFIX}${this.#flag}-numinput-${randomStr()}`
+class NumInputComponent implements OptionComponent<number, "prelabel" | "label" | "min" | "max" | "input"> {
+	/**
+	 * input的最大最小值
+	 */
+	#option?: {min?: number, max?: number}
+	readonly dom: MoeDom<"prelabel" | "label" | "min" | "max" | "input">;
+	constructor(option?: {min?: number, max?: number, step?: number, prelabel?: string, label?: string}) {
+		this.#option = option;
+		// 构造dom节点
+		const prelabel = document.createTextNode(option?.prelabel ?? "");
+		const label = document.createTextNode(option?.label ?? "");
+		// range [min, max]
+		const rangePrefx = document.createTextNode("[");
+		const rangeMin = document.createTextNode(option?.min?.toString() ?? "-∞");
+		const rangeMid = document.createTextNode(", ");
+		const rangeMax = document.createTextNode(option?.max?.toString() ?? "+∞");
+		const rangeSuffix = document.createTextNode("]");
+		const range = $(`<span style="color:gray; font-size: 12px;"></span>`).append(rangePrefx, rangeMin, rangeMid, rangeMax, rangeSuffix);
+		const inputHtml = `<input type="number" style="width:60px;"
+			${option?.min ? `min="${option.min}"` : ""}
+			${option?.max ? `max="${option.max}"` : ""}
+			${option?.step ? `step="${option.step}"` : ""}>`;
+		const input = $(inputHtml);
+		/**
+		 * <span style="white-space:nowrap;">
+		 * 		prelabel
+		 * 		<input>
+		 * 		label
+		 * 		<span>range</span>
+		 * </span>
+		 */
+		const dom = $(`<span style="white-space:nowrap;"></span>`).append(prelabel, input, label, range);
+		this.dom = createMoeDom(dom.get(0) as HTMLElement);
+		this.dom.set("prelabel", prelabel);
+		this.dom.set("label", label);
+		this.dom.set("min", rangeMin);
+		this.dom.set("max", rangeMax);
+		this.dom.set("input", input.get(0) as Node);
 	}
-	get data(): number | undefined {
-		const val = $(`#${this.#id}`).find('input').val();
-		if(val === "") return undefined;
-		return Number(val);
+
+	get $dom(): JQuery<HTMLElement> {
+		return $(this.dom.ele);
 	}
-	html(status?: number | undefined): string {
-		const min = this.#config.min ? `min="${this.#config.min}"` : "";
-		const max = this.#config.max ? `max="${this.#config.max}"` : "";
-		const step = this.#config.step ? `step="${this.#config.step}"` : "";
-		const value = status !== undefined ? `value="${status}"` : "";
-		const range = `[${this.#config.min ?? "-∞"}, ${this.#config.max ?? "+∞"}]`;
-		return `<span id="${this.#id}" style="white-space:nowrap;">
-					${this.#config.prelabel ?? ""}
-					<input type="number" style="width:60px;"
-						${min}
-						${max}
-						${step}
-						${value}
-					>
-					${this.#config.label ?? ""}	
-					<span style="color:gray; font-size: 12px;">${range}</span>
-				</span>`;
-	}
-	get dom(): JQuery<HTMLInputElement> {
-		return $(`#${this.#id}`);
-	}
-	set val(value: number) {
-		if(isNaN(value)) {
-			moe.error(`[${this.#flag}]NumInputComponent: 错误value值[${value}]`);
-			return;
-		}
-		if(this.#config.min && value < this.#config.min) {
-			value = this.#config.min;
-		}
-		if(this.#config.max && value > this.#config.max) {
-			value = this.#config.max;
-		}
-		this.dom.find('input').val(value.toString());
-	}
+
 	get val(): number {
-		const val = Number(this.dom.find('input').val());
+		const input = $(this.dom.input!);
+		const val = Number(input.val());
 		if(isNaN(val)) {
 			return NaN;
 		}
 		return val;
 	}
-	bind(callback: (status: number) => void): void {
-		// 给input元素绑定修改事件
-		this.dom.find('input').on('change', (e) => {
-			const value = $(e.target).val();
-			if(value === "") {
-				// 将data设置为this.data
-				$(e.target).val(this.data?.toString() ?? "");
-				return;
+
+	set val(value: number | undefined) {
+		const input = $(this.dom.input!);
+		if(value === undefined || isNaN(value)) {
+			input.val("");
+			return;
+		}
+		if(this.#option?.min && value < this.#option.min) {
+			value = this.#option.min;
+		}
+		if(this.#option?.max && value > this.#option.max) {
+			value = this.#option.max;
+		}
+		input.val(value.toString());
+	}
+
+	create(config: number | undefined, callback: (config: number) => void): JQuery<HTMLElement> {
+		const input = $(this.dom.input!);
+		this.val = config;
+		input.on("change", () => {
+			const value = this.val;
+			if(isNaN(value)) {
+				callback(NaN);
+			} else {
+				let val = value;
+				if(this.#option?.min && value < this.#option.min) {
+					val = this.#option.min;
+				}
+				if(this.#option?.max && value > this.#option.max) {
+					val = this.#option.max;
+				}
+				callback(val);
 			}
-			let val = Number(value);
-			if(this.#config.min && val < this.#config.min) {
-				$(e.target).val(this.#config.min.toString());
-				val = this.#config.min;
-			}
-			if(this.#config.max && val > this.#config.max) {
-				$(e.target).val(this.#config.max.toString());
-				val = this.#config.max;
-			}
-			callback(val);
 		});
+		return this.$dom;
 	}
 	
 }

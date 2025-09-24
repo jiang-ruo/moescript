@@ -21,10 +21,9 @@ class 备份助手 implements Option {
 	flag: string = "备份";
 	crossSaver = true;
 
-    #radio = new RadioComponent(this.flag, this.name);
     #config: { activate: boolean; save: string } = { activate: false, save: "" };
 
-    #activate(callback: (data: { activate: boolean; save: string }, justUpdate?: boolean) => void) {
+    #activate(callback: (save: string, justUpdate?: boolean) => void) {
         // 在$("#topBar .links-block")最前面添加两个a标签
         $("#topBar .links-block").prepend(`
             <span id="${Option.ID_PREFIX}${this.flag}backup"><a href="#" title="与游戏保存按钮相互独立的备份功能">保存备份</a> |</span>
@@ -33,8 +32,7 @@ class 备份助手 implements Option {
         // 给a标签绑定事件
         $(`#${Option.ID_PREFIX}${this.flag}backup a`).on("click", () => {
             const moegame = Moe.getInstance();
-            this.#config.save = moegame.event.save();
-			callback(JSON.parse(JSON.stringify(this.#config)), true);
+			callback(moegame.event.save(), true);
             moe.debug("已成功备份游戏存档!");
         });
         $(`#${Option.ID_PREFIX}${this.flag}import a`).on("click", () => {
@@ -47,16 +45,18 @@ class 备份助手 implements Option {
             moe.debug("已成功导入备份的游戏存档!");
         });
     }
-	html(activate?: { activate: boolean; save: string }): string {
-        if(activate) this.#config = activate;
-		return this.#radio.html(activate?.activate);
-	}
-	bind(callback: (save: { activate: boolean; save: string }, justUpdate?: boolean) => void): void {
-        if(this.#config.activate) this.#activate(callback);
-		this.#radio.bind((activate: boolean) => {
+
+    dom(config: { activate: boolean; save: string } | undefined, callback: (config?: { activate: boolean; save: string }, option?: {justUpdate?: boolean}) => void): JQuery<HTMLElement> {
+        if(config) this.#config = config;
+        const actcallback = (save: string) => {
+            this.#config.save = save;
+            callback(JSON.parse(JSON.stringify(this.#config)), {justUpdate: true});
+        };
+        if(config?.activate) this.#activate(actcallback);
+        return new RadioComponent({label: this.name}).create(config?.activate, (activate: boolean) => {
             if(activate) {
                 this.#config.activate = true;
-                this.#activate(callback);
+                this.#activate(actcallback);
             } else {
                 this.#config.activate = false;
                 // 删除备份按钮
@@ -64,8 +64,8 @@ class 备份助手 implements Option {
                 $(`#${Option.ID_PREFIX}${this.flag}import`).remove();
             }
 			callback(JSON.parse(JSON.stringify(this.#config)));
-		});
-	}
+        });
+    }
 }
 
 const option = new 备份助手();

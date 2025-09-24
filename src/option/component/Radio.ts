@@ -4,35 +4,44 @@
  * @title
  */
 
-import { randomStr } from "../../util/str";
-import { OptionComponent, Option } from "../../view";
+import { OptionComponent, MoeDom, createMoeDom } from "../../view";
 
-class RadioComponent implements OptionComponent<boolean, HTMLInputElement> {
-	#flag: string;
-	#label: string;
-	#id: string;
-	constructor(flag: string, label: string){
-		this.#flag = flag;
-		this.#label = label;
-		// 生成元素id，确保生成的id唯一
-		this.#id = `${Option.ID_PREFIX}${this.#flag}-radio-${randomStr()}`
+class RadioComponent implements OptionComponent<boolean, "label" | "input"> {
+	dom: MoeDom<"label" | "input">;
+	constructor(option?: {label?: string}){
+		const span = $(`<label style="white-space:nowrap; cursor: pointer; display: inline-block;">
+				<input type="checkbox" style="display:inline">
+			</label>`);
+		const label = document.createTextNode(option?.label ?? "");
+		span.append(label);
+		this.dom = createMoeDom(span.get(0) as HTMLLabelElement);
+		this.dom.set("label", label);
+		const input = span.find("input");
+		this.dom.set("input", input.get(0) as Node);
 	}
-	
-	html(activate?: boolean): string {
-		return `<label id="${this.#id}" style="white-space:nowrap; cursor: pointer; display: inline-block;">
-					<input type="checkbox" style="display:inline" ${activate ? 'checked' : ''}>
-					<span>${this.#label}</span>
-				</label>`;
+
+	get $dom(): JQuery<HTMLElement> {
+		return $(this.dom.ele);
 	}
-	get dom(): JQuery<HTMLInputElement> {
-		return $(`#${this.#id}`);
+
+	get val(): boolean {
+		return $(this.dom.input!).is(":checked");
 	}
-	bind(callback: (status: boolean) => void): void {
-		this.dom.find('input').on('click', (e) => {
-			const activate = $(e.currentTarget).is(':checked');
+
+	set val(val: boolean) {
+		$(this.dom.input!).prop("checked", val);
+	}
+
+	create(config: boolean | undefined, callback: (config: boolean) => void): JQuery<HTMLElement> {
+		// 根据config修改Radio的选中状态
+		const input =  $(this.dom.input!);
+		input.prop("checked", config ?? false);
+		input.on("change", (e) => {
+			const activate = $(e.currentTarget).is(":checked");
 			// 通知外部选框状态发生改变
 			callback(activate);
 		});
+		return this.$dom;
 	}
 	
 }

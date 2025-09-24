@@ -52,7 +52,6 @@ class 喵喵职业助手 implements Option {
 	};
 	flag: string = "喵喵职业助手";
 	crossSaver?: boolean;
-	#radio = new RadioComponent(this.flag, this.name);
 	#config: { activate: boolean, save: JobData[] } = { activate: false, save: [] };
 	#classLeft: string = `${Option.CLASS_PREFIX}${this.flag}-job-panel-left`;
 	#classRight: string = `${Option.CLASS_PREFIX}${this.flag}-right`;
@@ -121,7 +120,7 @@ variety: ${cat.variety}`;
 		// 清除${Option.ID_PREFIX}${this.flag}-loader-btn中的所有数据
 		// 将this.#config.save的数据以按钮的形式添加进去添加进去，
 		// 点击事件绑定为this.#load(name)
-		const loader = $(`#${Option.ID_PREFIX}${this.flag}-loader-btn`);
+		const loader = this.#loaderBtn!;
 		loader.empty();
 		for(const job of this.#config.save) {
 			const span = $("<p style='margin-top: 5px; margin-bottom: 5px;'></p>");
@@ -175,7 +174,8 @@ variety: ${cat.variety}`;
 		this.#addLoader(callback);
 	};
 	// TODO 该功能开启的时候，会导致https://lolitalibrary.com/maomao/#页中第一个按钮变形
-	#addHtml(callback: (data: { activate: boolean, save: JobData[] }, justUpdate?: boolean) => void) {
+	#loaderBtn?: JQuery<HTMLDivElement>;
+	#addHtml(callback: () => void) {
 		const game = Moe.getInstance().game;
 		const panel = game.villageTab.jobsPanel;
 		if(!panel) {
@@ -183,42 +183,51 @@ variety: ${cat.variety}`;
 			return;
 		}
 		// 美化input，增加圆角、边框、内边距、hover效果等
-		const text = new TextInputComponent(this.flag, {
+		const text = new TextInputComponent({
 			prelabel: `保存为: `,
 			placeholder: "默认"
 		});
-		text.dom.find('input').css("width", "120px")
+		$(text.dom.input!).css("width", "120px");
 		// 在html的text.html()下添加一个label: 保存当前职业配置，然后添加两个按钮: 按职业人数保存，按小猫职业保存
 		const content = $(panel.contentDiv).addClass(this.#classLeft);
-		const html = `
-		<div class="${this.#classRight}" style="padding-top: 30px;">
-			<div>
-				${text.html()}<br/>
-				<span style="margin-top: 8px;">
-					<label>保存当前职业配置: </label><br/>
-					<button id="${Option.ID_PREFIX}${this.flag}-btn-number">按职业人数</button>
-					<button id="${Option.ID_PREFIX}${this.flag}-btn-name">按小猫职业</button>
-				</span>
-			</div>
-			<div id="${Option.ID_PREFIX}${this.flag}-loader-btn" style="margin-top: 15px;"></div>
-		</div>`;
+		/**
+		 * <div class="${this.#classRight}" style="padding-top: 30px;">
+		 * 		<div>
+		 * 			<input/>><br/>
+		 * 			<span style="margin-top: 8px;">
+		 * 				<label>保存当前职业配置: </label><br/>
+		 * 				<button>按职业人数</button>
+		 * 				<button>按小猫职业</button>
+		 * 			</span>
+		 * 		</div>
+		 * 		<div id="${Option.ID_PREFIX}${this.flag}-loader-btn" style="margin-top: 15px;"></div>
+		 * </div>
+		 */
+		const html = $(`<div class="${this.#classRight}" style="padding-top: 30px;"></div>`);
+		const numberBtn = $(`<button>按职业人数</button>`);
+		const nameBtn = $(`<button>按小猫职业</button>`);
+		const span = $(`<span style="margin-top: 8px;"><label>保存当前职业配置: </label><br/></span>`).append(numberBtn, nameBtn);
+		const div = $(`<div></div>`).append(text.$dom, "<br/>", span);
+		this.#loaderBtn = $(`<div style="margin-top: 15px;"></div>`);
+		html.append(div, this.#loaderBtn!);
+		//
 		content.after(html);
 		// 在${this.#classRight}后面添加一个clear:both的div
 		content.next().after(`<div style="clear:both;"></div>`);
 		// 新版游戏中不知道为什么有一个loadout元素
 		log.debug("loadout", $(".loadout").css("float", ""));
 		// 绑定按钮点击事件
-		$(`#${Option.ID_PREFIX}${this.flag}-btn-number`).on("click", () => {
-			this.#saveJobs(callback, "savebynumber", text.data);
-			callback(JSON.parse(JSON.stringify(this.#config)), true);
+		numberBtn.on("click", () => {
+			this.#saveJobs(callback, "savebynumber", text.val);
+			callback();
 		});
-		$(`#${Option.ID_PREFIX}${this.flag}-btn-name`).on("click", () => {
-			this.#saveJobs(callback, "savebyname", text.data);
-			callback(JSON.parse(JSON.stringify(this.#config)), true);
+		nameBtn.on("click", () => {
+			this.#saveJobs(callback, "savebyname", text.val);
+			callback();
 		});
 		this.#addLoader(callback);
 	}
-	#activate(callback: (data: { activate: boolean, save: JobData[] }, justUpdate?: boolean) => void) {
+	#activate(callback: () => void) {
 		// 判断villegeTab是否已经加载
 		const moegame = Moe.getInstance();
 		const village = moegame.game.villageTab;
@@ -232,17 +241,16 @@ variety: ${cat.variety}`;
 		});
 	}
 
-	html(activate?: {activate: boolean, save: JobData[]}): string {
-		if(activate) this.#config = activate;
-		return this.#radio.html(activate?.activate);
-	}
-
-	bind(callback: (activate: {activate: boolean, save: JobData[]}, justUpdate?: boolean) => void): void {
-		if(this.#config.activate) this.#activate(callback);
-		this.#radio.bind((activate: boolean) => {
-			this.#config.activate = activate;
-			if(activate) {
-				this.#activate(callback);
+	dom(config: {activate: boolean, save: JobData[]} | undefined, callback: (config?: {activate: boolean, save: JobData[]}, option?: { justUpdate?: boolean; }) => void): JQuery<HTMLElement> {
+		if(config) this.#config = config;
+		const actcallback = () => {
+			callback(JSON.parse(JSON.stringify(this.#config)), {justUpdate: true});
+		};
+		if(config?.activate) this.#activate(actcallback);
+		return new RadioComponent({label: this.name}).create(config?.activate, (acti: boolean) => {
+			this.#config.activate = acti;
+			if(acti) {
+				this.#activate(actcallback);
 			} else {
 				const moegame = Moe.getInstance();
 				const panel = moegame.game.villageTab.jobsPanel;
@@ -261,6 +269,7 @@ variety: ${cat.variety}`;
 			callback(JSON.parse(JSON.stringify(this.#config)));
 		});
 	}
+
 }
 
 const option = new 喵喵职业助手();

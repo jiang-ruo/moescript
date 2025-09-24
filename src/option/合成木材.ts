@@ -10,7 +10,7 @@ import { Moe } from "../moe";
 import { timeobj } from "../util/time";
 import { Option } from "../view";
 import { NumInputComponent } from "./component/NumInput";
-import { SelectComponent, SelectConfig } from "./component/Select";
+import { SelectComponent } from "./component/Select";
 import { QueueRepeatable } from "../queue";
 
 
@@ -85,50 +85,40 @@ class 合成木材 implements Option, QueueRepeatable {
 	() => this.#config.unitVal!);
 	// 猫薄荷判断
 	#sourceNum?: NumInputComponent;
-    #sourceSelect: SelectComponent = new SelectComponent(this.flag, [
-        {value: "time", name: "可合成次数"},
-        {value: "threshold", name: "猫薄荷阈值"},
-        {value: "number", name: "猫薄荷数量"},
-    ], {noneValue: true});
+	#span?: JQuery<HTMLSpanElement>;
 	// 合成数量判断
 	#generateNum?: NumInputComponent;
-	#generateSelect: SelectComponent = new SelectComponent(this.flag, [
+	#generateSelect: SelectComponent<"threshold" | "number"> = new SelectComponent([
         {value: "threshold", name: "%"},
         {value: "number", name: "次"},
 	])
 	// [--/可合成次数/猫薄荷数量/猫薄荷阈值]达到[number](次/株/%)时，合成(猫薄荷上限)[number][次/%]木材
-	#loadHtml(callback: (activate: ConfigType, justUpdate?: boolean) => void): void {
+	#loadHtml(callback: (config?: ConfigType, option?: {justUpdate?: boolean}) => void): void {
 		if(!this.#config.activate) return;
-		const container = $(`#${Option.ID_PREFIX}${this.flag}`);
+		const container = this.#span!;
 		container.empty();
 		if(this.#config.select === "time") {
-			this.#sourceNum = new NumInputComponent(this.flag, {min: 1, step: 1, label: "次"});
+			this.#sourceNum = new NumInputComponent({min: 1, step: 1, label: "次"});
 		} else if(this.#config.select === "threshold") {
-			this.#sourceNum = new NumInputComponent(this.flag, {min: 1, max: 100, step: 1, label: "%"});
+			this.#sourceNum = new NumInputComponent({min: 1, max: 100, step: 1, label: "%"});
 		} else if(this.#config.select === "number") {
-			this.#sourceNum = new NumInputComponent(this.flag, {min: 1, step: 1, label: "株"});
+			this.#sourceNum = new NumInputComponent({min: 1, step: 1, label: "株"});
 		}
 		if(this.#config.unit === "threshold") {
-			this.#generateNum = new NumInputComponent(this.flag, {min: 1, step: 1, prelabel: "最大可合成次数"});
+			this.#generateNum = new NumInputComponent({min: 1, step: 1, prelabel: "最大可合成次数"});
 		} else if(this.#config.unit === "number") {
-			this.#generateNum = new NumInputComponent(this.flag, {min: 1, step: 1});
+			this.#generateNum = new NumInputComponent({min: 1, step: 1});
 		}
-		const html = `达到${this.#sourceNum?.html(this.#config.selectVal)}时，
-		合成${this.#generateNum?.html(this.#config.unitVal)}
-		${this.#generateSelect.html({activate: true, select: this.#config.unit})}木材`;
-		container.html(html);
-		this.#sourceNum!.bind((val: number) => {
+		const sourceNum = this.#sourceNum!.create(this.#config.selectVal, (val: number) => {
 			this.#config.selectVal = val;
 			callback(JSON.parse(JSON.stringify(this.#config)));
 		});
-		this.#generateNum!.bind((val: number) => {
+		const generateNum = this.#generateNum!.create(this.#config.unitVal, (val: number) => {
 			this.#config.unitVal = val;
 			callback(JSON.parse(JSON.stringify(this.#config)));
 		});
-		this.#generateSelect.bind((data: SelectConfig) => {
-			log.debug("合成木材", data);
-			if(!data.activate) return;
-			const select = data.select as "threshold" | "number";
+		const generateSelect = this.#generateSelect.create(this.#config.unit, (select: "threshold" | "number") => {
+			log.debug("合成木材", select);
 			if(this.#config.unit === select) return;
 			if(this.#config.unit === "threshold") {
 				this.#config.lastUnitThreshold = this.#config.unitVal;
@@ -144,11 +134,17 @@ class 合成木材 implements Option, QueueRepeatable {
 			callback(JSON.parse(JSON.stringify(this.#config)));
 			this.#loadHtml(callback);
 		});
+		container.append("达到",
+			sourceNum,
+			"时，合成",
+			generateNum,
+			generateSelect,
+			"木材")
 	}
 	#deactivate(): void {
 		if(!this.#config.activate) return;
 		this.#config.activate = false;
-		$(`#${Option.ID_PREFIX}${this.flag}`).empty();
+		this.#span!.empty();
 		this.#sourceNum = undefined;
 		if(this.#config.select === "time") {
 			this.#config.lastSelectTime = this.#config.selectVal!;
@@ -159,22 +155,26 @@ class 合成木材 implements Option, QueueRepeatable {
 		}
 		this.#generateNum = undefined;
 	}
-	html(activate?: ConfigType): string {
-		if (activate) this.#config = activate;
-		const sourceSelectHtml = this.#sourceSelect.html({activate: this.#config.activate, select: this.#config.select});
-		return `${this.name}
-		${sourceSelectHtml}
-		<span id="${Option.ID_PREFIX}${this.flag}"><span>`;
-	}
-	bind(callback: (activate: ConfigType, justUpdate?: boolean) => void, activate?: ConfigType): void {
-		if(activate?.activate) this.#loadHtml(callback);
-		this.#sourceSelect.bind((data: SelectConfig) => {
-			if(!data.activate) {
+	/**
+	 * ${this.name}${sourceSelectHtml}<span><span>
+	 * @param config 
+	 * @param callback 
+	 * @returns 
+	 */
+	dom(config: ConfigType | undefined, callback: (config?: ConfigType, option?: {justUpdate?: boolean}) => void): JQuery<HTMLElement> {
+		if (config) this.#config = config;
+		const select = new SelectComponent<"" | "time" | "threshold" | "number">([
+			{value: "", name: ""},
+			{value: "time", name: "可合成次数"},
+			{value: "threshold", name: "猫薄荷阈值"},
+			{value: "number", name: "猫薄荷数量"},
+		]).create(config?.activate ? config.select : "", (select: "" | "time" | "threshold" | "number") => {
+			if(!select) {
 				this.#deactivate();
 				this.#config.activate = false;
 				callback(JSON.parse(JSON.stringify(this.#config)));
 			} else {
-				if(this.#config.activate && this.#config.select === data.select) return;
+				if(this.#config.activate && this.#config.select === select) return;
 				if(this.#config.selectVal) {
 					if(this.#config.select === "time") {
 						this.#config.lastSelectTime = this.#config.selectVal;
@@ -184,21 +184,27 @@ class 合成木材 implements Option, QueueRepeatable {
 						this.#config.lastSelectNumber = this.#config.selectVal;
 					}
 				}
-				if(data.select === "time") {
+				if(select === "time") {
 					this.#config.selectVal = this.#config.lastSelectTime;
-				} else if(data.select === "threshold") {
+				} else if(select === "threshold") {
 					this.#config.selectVal = this.#config.lastSelectThreshold;
-				} else if(data.select === "number") {
+				} else if(select === "number") {
 					this.#config.selectVal = this.#config.lastSelectNumber;
 				}
 				this.#config.activate = true;
-				this.#config.select = data.select as "time" | "threshold" | "number";
+				this.#config.select = select as "time" | "threshold" | "number";
 				callback(JSON.parse(JSON.stringify(this.#config)));
 				this.#loadHtml(callback);
 			}
-
 		});
+		this.#span = $(`<span></span>`);
+		if (config?.activate) this.#loadHtml(callback);
+		const dom = $().add(document.createTextNode(this.name))
+		.add(select)
+		.add(this.#span);
+		return dom;
 	}
+
 	period = timeobj.sec(30);
 	#from: "catnip" = "catnip";
 	#to = "wood";

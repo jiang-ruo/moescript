@@ -60,18 +60,12 @@ export abstract class Option {
 	abstract crossSaver?: boolean;
 
 	/**
-	 * 选项的html代码
-	 * @param activate 选项当前状态，true代表选项已激活
-	 * @returns 
+	 * 将原先的html方法和bind方法合并为dom方法
+	 * @param config 
+	 * @param callback 
 	 */
-	abstract html(activate?: boolean | {activate: boolean}): string;
-	/**
-	 * 在向面板中添加选项后调用，用于绑定html的相关事件
-	 * @param callback 选项变更时调用，justUpdate为true时，不触发选项开关日志，仅更新配置
-	 * @param activate 初始状态
-	 * @returns
-	 */
-	abstract bind(callback: (activate: boolean | {activate: boolean}, justUpdate?: boolean) => void, activate?: boolean | {activate: boolean}): void;
+	abstract dom(config: {activate: boolean} & any | undefined,
+		callback: (config?: {activate: boolean} & any, option?: { justUpdate?: boolean}) => void): JQuery<HTMLElement>;
 
 	/**
 	 * 运行周期，最小单位为秒
@@ -89,11 +83,79 @@ export abstract class Option {
 	abstract script?: () => boolean;
 }
 
-export interface OptionComponent<T, H extends HTMLElement> {
-	data?: T;
-	html(status?: T): string;
-	dom: JQuery<H>;
-	bind(callback: (status: T) => void): void;
+/**
+ * 虚拟DOM节点
+ */
+class MoeDomImpl<K extends string> {
+	/**
+	 * 当前DOM节点本身
+	 */
+	readonly ele: HTMLElement;
+	constructor(dom: HTMLElement) {
+		this.ele = dom;
+	}
+
+	// 定义这个类的属性
+	static fields = ["ele", "get", "set"] as const;
+
+	// [key in K]: Node | undefined;
+
+	#data: {[key in K]?: Node} = {};
+
+	set(key: K, value: Node): void {
+		this.#data[key] = value;
+		// 将key挂载到this中
+		if (!MoeDomImpl.fields.includes(key as any)) {
+			Object.defineProperty(this, key, {
+				get: () => this.#data[key],
+			});
+		}
+	}
+
+	get(key: K): Node | undefined {
+		return this.#data[key];
+	}
+}
+
+/**
+ * 虚拟dom节点接口
+ */
+export type MoeDom<K extends string> = {
+	/**
+	 * 当前dom节点的根元素(即当前dom节点本身)
+	 */
+	readonly ele: HTMLElement;
+	/**
+	 * 当前dom节点中的一些关键节点(用于数据绑定)
+	 * @param key 
+	 */
+	get(key: K): Node | undefined;
+	/**
+	 * 设置当前dom节点中的一些关键节点(用于数据绑定)
+	 * @param key 
+	 * @param value 
+	 */
+	set(key: K, value: Node): void;
+} & {readonly [key in Exclude<K, (typeof MoeDomImpl.fields)[number]>]?: Node};
+
+export function createMoeDom<T extends string>(dom: HTMLElement): MoeDom<T> {
+	return new MoeDomImpl(dom) as unknown as MoeDom<T>;
+}
+
+export interface OptionComponent<T, K extends string> {
+	/**
+	 * 组件的value
+	 */
+	val: T | undefined;
+	/**
+	 * 创建dom节点
+	 * @param config 
+	 * @param callback 
+	 */
+	create(config: T | undefined, callback: (config: T) => void): JQuery<HTMLElement>;
+
+	readonly dom: MoeDom<K>;
+	readonly $dom: JQuery<HTMLElement>;
 }
 
 export namespace view {
@@ -187,6 +249,14 @@ export namespace view {
 			this.#sec[opt.flag] = {time: opt.period.sec(), opt};
 		}
 
+		removeOption(opt: Option | string): void {
+			if(typeof opt === "string") {
+				delete this.#sec[opt];
+			} else {
+				delete this.#sec[opt.flag];
+			}
+		}
+
 		sec(): () => void {
 			return () => {
 				const flags = Object.keys(this.#sec);
@@ -230,44 +300,55 @@ export namespace view {
 			const opts = optionMap[panel].sort((a, b) => (a.index ?? 9999) - (b.index ?? 9999));
 
 			// 构造html
-			let optHtml = "";
-			const runOpts: Option[] = [];
+			const doms: JQuery<HTMLParagraphElement>[] = [];
 			for (const opt of opts) {
 				if (flags.includes(opt.flag)) {
 					moe.error(`功能【${opt.name}】无法运行，存在同名缓存键: flag = ${opt.flag}`);
 					continue; // 跳过重复的选项
 				} else {
 					flags.push(opt.flag); // 将选项添加到flags中
-					runOpts.push(opt);
 				}
 
 				const sval = setting.flag(opt.flag);
 				log.debug(`选项【${opt.name}】的flag: ${opt.flag}，值:`, sval);
-				const html = opt.html(sval);
-				optHtml += `<p class="${Option.ALL_CLASS}">${html}</p>`;
-			}
-			moeTab.append(`<div>
-                <h4>${panel}</h4>
-                <div>
-                    ${optHtml}
-                </div>
-            </div>`)
-			log.debug(`选项面板${panel}的html代码为: ${optHtml}`)
-			// 绑定事件
-			for (const opt of runOpts) {
-				opt.bind((activate: boolean | {activate: boolean}, justUpdate: boolean = false) => {
-					if(!justUpdate) {
-						if((typeof activate === "boolean") ? activate : activate.activate) {
+				/**
+				 * <p class="${Option.ALL_CLASS}">
+				 * 	option dom
+				 * </p>
+				 */
+				const p: JQuery<HTMLParagraphElement> = $(`<p class="${Option.ALL_CLASS}"></p>`);
+				const dom = opt.dom(sval, (config?: {activate: boolean} & any, option?: { justUpdate?: boolean}) => {
+					if(!option?.justUpdate) {
+						if(config?.activate) {
 							moe.info(`开启选项【${opt.name}】${opt.description.activate}`);
+							// 绑定定时器
+							optionInterval.addOption(opt);
 						} else {
 							moe.info(`关闭选项【${opt.name}】${opt.description.deactivate}`);
+							// 绑定定时器
+							optionInterval.removeOption(opt.flag);
 						}
 					}
-					setting.set(opt.flag, activate, opt.crossSaver ?? false);
-				}, setting.flag(opt.flag));
-				// 绑定定时器
-				optionInterval.addOption(opt);
+					setting.set(opt.flag, config, opt.crossSaver ?? false);
+				});
+				p.append(dom);
+				doms.push(p);
+				if(sval?.activate) {
+					// 绑定定时器
+					optionInterval.addOption(opt);
+				}
 			}
+			/**
+			 * <div>
+			 * 	<h4>panel</h4>
+			 * 	<div>
+			 * 		option html
+			 * 	</div>
+			 * <div>
+			 */
+			const div = $(`<div></div>`).append(doms);
+			const paneldiv = $(`<div><h4>${panel}</h4></div>`).append(div);
+			moeTab.append(paneldiv)
 		}
 		return optionInterval;
 	}

@@ -22,7 +22,6 @@ class 观测天空 implements Option{
 	flag = "观测天空";
 	crossSaver = true;
 
-	#radio: RadioComponent = new RadioComponent(this.flag, this.name);
 	#observe?: MutationObserver;
 	/**
 	 * 选项开启时，进行事件绑定。
@@ -72,21 +71,19 @@ class 观测天空 implements Option{
 			characterData: false  // 不监听文本内容变化
 		});
 	}
-	html(activate: boolean): string {
-		if(activate) this.#activate();
-		return this.#radio.html(activate);
-	};
-	bind(callback: (activate: boolean) => void): void {
-		this.#radio.bind((activate: boolean) => {
-			callback(activate);
-			if(activate) {
+
+	dom(config: {activate: boolean} | undefined, callback: (config?: {activate: boolean}) => void): JQuery<HTMLElement> {
+		if(config?.activate) this.#activate();
+		return new RadioComponent({label: this.name}).create(config?.activate, (acti: boolean) => {
+			if(acti) {
 				this.#activate();
 			} else {
 				this.#observe?.disconnect();
 				this.#observe = undefined;
 			}
+			callback({activate: acti});
 		});
-	};
+	}
 	period = undefined;
 	script = undefined;
 }
