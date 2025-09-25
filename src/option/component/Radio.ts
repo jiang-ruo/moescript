@@ -4,11 +4,15 @@
  * @title
  */
 
-import { OptionComponent, MoeDom, createMoeDom } from "../../view";
+import { OptionComponent, MoeDom, createMoeDom, OptionComponentUpdater } from "../../view";
 
-class RadioComponent implements OptionComponent<boolean, "label" | "input"> {
-	dom: MoeDom<"label" | "input">;
-	constructor(option?: {label?: string}){
+type RadioOption = {
+	label?: string
+};
+
+class RadioComponent implements OptionComponent<boolean, keyof RadioOption | "input", RadioOption> {
+	dom: MoeDom<keyof RadioOption | "input">;
+	constructor(option?: RadioOption){
 		const span = $(`<label style="white-space:nowrap; cursor: pointer; display: inline-block;">
 				<input type="checkbox" style="display:inline">
 			</label>`);
@@ -18,6 +22,14 @@ class RadioComponent implements OptionComponent<boolean, "label" | "input"> {
 		this.dom.set("label", label);
 		const input = span.find("input");
 		this.dom.set("input", input.get(0) as Node);
+
+		// 设置update
+		Object.defineProperty(this.update, "label", {
+			get: () => this.dom.label.nodeValue,
+			set: (label?: string) => {
+				this.dom.label.nodeValue = label ?? "";
+			}
+		});
 	}
 
 	get $dom(): JQuery<HTMLElement> {
@@ -43,7 +55,11 @@ class RadioComponent implements OptionComponent<boolean, "label" | "input"> {
 		});
 		return this.$dom;
 	}
+	update = ((option: RadioOption) => {
+		this.update.label = option.label;
+	}) as OptionComponentUpdater<RadioOption>;
 	
 }
 
-export { RadioComponent }
+export { RadioComponent };
+export type { RadioOption };

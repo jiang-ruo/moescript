@@ -546,7 +546,7 @@ class 任务队列 implements Option {
                     value: opt.flag
                 })
             }
-            this.#queue!.optionSelector.update(opts);
+            this.#queue!.optionSelector.update.options = opts;
             this.#refreshSelect();
         });
         this.#queue!.optionSelector.create(optOption[0].value, (select: string) => {

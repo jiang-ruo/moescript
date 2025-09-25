@@ -136,13 +136,17 @@ export type MoeDom<K extends string> = {
 	 * @param value 
 	 */
 	set(key: K, value: Node): void;
-} & {readonly [key in Exclude<K, (typeof MoeDomImpl.fields)[number]>]?: Node};
+} & {readonly [key in Exclude<K, (typeof MoeDomImpl.fields)[number]>]: Node};
 
 export function createMoeDom<T extends string>(dom: HTMLElement): MoeDom<T> {
 	return new MoeDomImpl(dom) as unknown as MoeDom<T>;
 }
 
-export interface OptionComponent<T, K extends string> {
+export type OptionComponentUpdater<C> = ((option: C) => void) & {
+	[key in keyof C]?: C[key];
+};
+
+export interface OptionComponent<T, K extends string, C> {
 	/**
 	 * 组件的value
 	 */
@@ -156,6 +160,8 @@ export interface OptionComponent<T, K extends string> {
 
 	readonly dom: MoeDom<K>;
 	readonly $dom: JQuery<HTMLElement>;
+
+	update: OptionComponentUpdater<C>
 }
 
 export namespace view {

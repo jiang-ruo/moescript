@@ -6,16 +6,24 @@
 
 // import { getLogger } from "../../util/logger";
 // const moe = getLogger("src/option/component/NumInput");
-import { OptionComponent, MoeDom, createMoeDom } from "../../view";
+import { OptionComponent, MoeDom, createMoeDom, OptionComponentUpdater } from "../../view";
 
-class NumInputComponent implements OptionComponent<number, "prelabel" | "label" | "min" | "max" | "input"> {
+type NumInputOption = {
+	min?: number,
+	max?: number,
+	step?: number,
+	prelabel?: string,
+	label?: string
+};
+
+class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInputOption, "step"> | "input", NumInputOption> {
 	/**
 	 * input的最大最小值
 	 */
-	#option?: {min?: number, max?: number}
-	readonly dom: MoeDom<"prelabel" | "label" | "min" | "max" | "input">;
-	constructor(option?: {min?: number, max?: number, step?: number, prelabel?: string, label?: string}) {
-		this.#option = option;
+	#option: {min?: number, max?: number};
+	readonly dom: MoeDom<Exclude<keyof NumInputOption, "step"> | "input">;
+	constructor(option?: NumInputOption) {
+		this.#option = option ?? {};
 		// 构造dom节点
 		const prelabel = document.createTextNode(option?.prelabel ?? "");
 		const label = document.createTextNode(option?.label ?? "");
@@ -46,6 +54,42 @@ class NumInputComponent implements OptionComponent<number, "prelabel" | "label" 
 		this.dom.set("min", rangeMin);
 		this.dom.set("max", rangeMax);
 		this.dom.set("input", input.get(0) as Node);
+
+		// 设置update
+		Object.defineProperty(this.update, "min", {
+			get: () => this.#option?.min,
+			set: (min?: number) => {
+				this.#option["min"] = min;
+				$(this.dom.input).attr("min", min?.toString() ?? "");
+				this.dom.min.nodeValue = min?.toString() ?? "";
+			}
+		});
+		Object.defineProperty(this.update, "max", {
+			get: () => this.#option?.max,
+			set: (max?: number) => {
+				this.#option["max"] = max;
+				$(this.dom.input).attr("max", max?.toString() ?? "");
+				this.dom.max.nodeValue = max?.toString() ?? "";
+			}
+		});
+		Object.defineProperty(this.update, "step", {
+			get: () => $(this.dom.input).attr("step"),
+			set: (step?: number) => {
+				$(this.dom.input).attr("step", step?.toString() ?? "");
+			}
+		});
+		Object.defineProperty(this.update, "prelabel", {
+			get: () => this.dom.prelabel.nodeValue,
+			set: (prelabel?: string) => {
+				this.dom.prelabel.nodeValue = prelabel ?? "";
+			}
+		});
+		Object.defineProperty(this.update, "label", {
+			get: () => this.dom.label.nodeValue,
+			set: (label?: string) => {
+				this.dom.label.nodeValue = label ?? "";
+			}
+		});
 	}
 
 	get $dom(): JQuery<HTMLElement> {
@@ -96,7 +140,15 @@ class NumInputComponent implements OptionComponent<number, "prelabel" | "label" 
 		});
 		return this.$dom;
 	}
-	
+
+	update = ((option: NumInputOption) => {
+		this.update.min = option.min;
+		this.update.max = option.max;
+		this.update.step = option.step;
+		this.update.prelabel = option.prelabel;
+		this.update.label = option.label;
+	}) as OptionComponentUpdater<NumInputOption>;
 }
 
 export { NumInputComponent };
+export type { NumInputOption };

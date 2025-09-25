@@ -5,11 +5,17 @@
  */
 
 
-import { OptionComponent, MoeDom, createMoeDom } from "../../view";
+import {OptionComponent, MoeDom, createMoeDom, OptionComponentUpdater} from "../../view";
 
-class TextInputComponent implements OptionComponent<string, "prelabel" | "label" | "input"> {
-	dom: MoeDom<"prelabel" | "label" | "input">;
-	constructor(option?: {placeholder?: string, label?: string, prelabel?: string}) {
+type TextInputOption = {
+	placeholder?: string,
+	label?: string,
+	prelabel?: string
+}
+
+class TextInputComponent implements OptionComponent<string, Exclude<keyof TextInputOption, "placeholder"> | "input", TextInputOption> {
+	dom: MoeDom<Exclude<keyof TextInputOption, "placeholder"> | "input">;
+	constructor(option?: TextInputOption) {
 		const prelabel = document.createTextNode(option?.prelabel ?? "");
 		const label = document.createTextNode(option?.label ?? "");
 		const input = $(`<input type="text" style="width:120px;"
@@ -26,6 +32,26 @@ class TextInputComponent implements OptionComponent<string, "prelabel" | "label"
 		this.dom.set("prelabel", prelabel);
 		this.dom.set("label", label);
 		this.dom.set("input", input.get(0) as Node);
+
+		// 设置update
+		Object.defineProperty(this.update, "prelabel", {
+			get: () => this.dom.prelabel.nodeValue,
+			set: (prelabel?: string) => {
+				this.dom.prelabel.nodeValue = prelabel ?? "";
+			}
+		})
+		Object.defineProperty(this.update, "label", {
+			get: () => this.dom.label.nodeValue,
+			set: (label?: string) => {
+				this.dom.label.nodeValue = label ?? "";
+			}
+		})
+		Object.defineProperty(this.update, "placeholder", {
+			get: () => $(this.dom.input).attr('placeholder'),
+			set: (placeholder?: string) => {
+				$(this.dom.input).attr("placeholder", placeholder ?? "")
+			}
+		})
     }
 	get $dom(): JQuery<HTMLElement> {
 		return $(this.dom.ele);
@@ -48,6 +74,11 @@ class TextInputComponent implements OptionComponent<string, "prelabel" | "label"
 		return this.$dom;
 	}
 
+	update = ((option: TextInputOption) => {
+		this.update.placeholder = option.placeholder;
+		this.update.prelabel = option.prelabel;
+		this.update.label = option.label;
+	}) as OptionComponentUpdater<TextInputOption>
 }
 
 export { TextInputComponent };
