@@ -447,6 +447,14 @@ class Moe {
 		return game;
 	}
 
+	private get _store() {
+		return setting;
+	}
+
+	store(flag: string): {activate: boolean} & any | undefined {
+		return this._store.flag(flag);
+	}
+
 	#interval?: NodeJS.Timeout;
 	#timers: {[key: string]: {time: number, timers: Array<() => void>}} = {
 		min: {

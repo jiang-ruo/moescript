@@ -146,6 +146,11 @@ export type OptionComponentUpdater<C> = ((option: C) => void) & {
 	[key in keyof C]?: C[key];
 };
 
+/**
+ * @template T 该Component接受的ConfigType
+ * @template K 虚拟dom中保存的关键元素
+ * @template C 组件的配置项类型
+ */
 export interface OptionComponent<T, K extends string, C> {
 	/**
 	 * 组件的value
@@ -158,9 +163,15 @@ export interface OptionComponent<T, K extends string, C> {
 	 */
 	create(config: T | undefined, callback: (config: T) => void): JQuery<HTMLElement>;
 
+	/**
+	 * 虚拟dom
+	 */
 	readonly dom: MoeDom<K>;
 	readonly $dom: JQuery<HTMLElement>;
 
+	/**
+	 * 当前Component允许更新的数据
+	 */
 	update: OptionComponentUpdater<C>
 }
 

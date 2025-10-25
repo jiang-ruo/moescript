@@ -14,9 +14,14 @@ type SelectOption = {
 	label?: string
 };
 
-class SelectComponent<K extends string> implements OptionComponent<string, keyof SelectOption | "select", SelectOption & {options: OptionType[]}> {
+/**
+ * @template
+ */
+class SelectComponent<K extends string, OT extends OptionType = OptionType> implements OptionComponent<string, keyof SelectOption | "select", SelectOption & {options: OT[]}> {
 	dom: MoeDom<keyof SelectOption | "select">;
-	constructor(options: OptionType[], option?: SelectOption) {
+	#options: OT[];
+	constructor(options: OT[], option?: SelectOption) {
+		this.#options = options;
 		// 构造dom节点
 		const prelabel = document.createTextNode(option?.prelabel ?? "");
 		const label = document.createTextNode(option?.label ?? "");
@@ -49,22 +54,17 @@ class SelectComponent<K extends string> implements OptionComponent<string, keyof
 		});
 		Object.defineProperty(this.update, "options", {
 			get: () => {
-				const opts: OptionType[] = [];
-				const soptions = $(this.dom.select).find('option');
-				for(const option of soptions) {
-					opts.push({
-						value: $(option).val()!,
-						name: $(option).text(),
-						disable: $(option).is(':disabled')
-					});
-				}
-				return opts;
+				return this.#options;
 			},
-			set: (options?: OptionType[]) => {
+			set: (options?: OT[]) => {
 				const select = $(this.dom.select);
 				select.empty();
-				if(!options || options.length === 0) return;
-				// 
+				if(!options || options.length === 0) {
+					this.#options = [];
+					return;
+				}
+				this.#options = options;
+				//
 				let optHtml = "";
 				for(const option of options) {
 					const disable = option.disable ? 'disabled' : '';
@@ -87,6 +87,15 @@ class SelectComponent<K extends string> implements OptionComponent<string, keyof
 	}
 	get val(): K {
 		return $(this.dom.select!).val() as K;
+	}
+	option(selected?: K): OT | undefined {
+		if (selected === undefined) selected = this.val;
+		for (let opt of this.#options) {
+			if(opt.value === selected) {
+				return opt;
+			}
+		}
+		return undefined;
 	}
 	/**
 	 * @param value K - 选项的value值
@@ -111,7 +120,7 @@ class SelectComponent<K extends string> implements OptionComponent<string, keyof
 			select.val(value);
 		}
 	}
-	create(config: K | undefined, callback: (config: K) => void): JQuery<HTMLElement> {
+	create(config: K | undefined, callback: (selected: K, opt?: OT) => void): JQuery<HTMLElement> {
 		const select = $(this.dom.select);
 		this.val = config;
 		select.on('change', (e) => {
@@ -119,16 +128,16 @@ class SelectComponent<K extends string> implements OptionComponent<string, keyof
 			// // 获取选中的是第几个option
 			// const selectedIndex = selectElem.selectedIndex;
 			const select = selectElem.value as K;
-			callback(select);
+			callback(select, this.option(select));
 		});
 		return this.$dom;
 	}
 
-	update = ((option: SelectOption & {options: OptionType[]}) => {
+	update = ((option: SelectOption & {options: OT[]}) => {
 		this.update.prelabel = option.prelabel;
 		this.update.label = option.label;
 		this.update.options = option.options;
-	}) as OptionComponentUpdater<SelectOption & {options: OptionType[]}>;
+	}) as OptionComponentUpdater<SelectOption & {options: OT[]}>;
 }
 
 export {SelectComponent}

@@ -24,7 +24,6 @@
 //  基于@visnz的版本进行了二开，做一些符合个人喜好的改动，以及适配新的网址
 //
 // 下面是声明变量：
-// $ - jquery的简写 - 页面自带jquery，不知道原作者为什么要引入，这里将@require中的jquery移除，使用页面中的jquery
 // game - 页面中自带的game对象
 // initGame - 游戏加载完成后，会调用的函数
 /* global initGame */

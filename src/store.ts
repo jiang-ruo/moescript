@@ -57,6 +57,7 @@ class Setting {
 		// 检测游戏存档的版本，如果版本小于1.0，则升级到1.0
 		if(sver < 1) {
 			// 升级到1.0
+			// 支持游戏配置分存档保存
 			log.debug("升级存档到1.0.x版本:", this.config);
 			const config = {
 				flags: this.config.flags,
@@ -72,13 +73,20 @@ class Setting {
 	}
 
 	/**
-	 * 游戏存档升级到2.1
+	 * 游戏存档升级到2.0
 	 */
-	#verTo2_1(sver: number) {
-		if(sver < 2.1) {
+	#verTo2_0(sver: number) {
+		if(sver < 2.0) {
 			// 升级到2.1
+			// 1. 选项的配置仅支持{activate: boolean} & any类型
+			// 2. 将所有合成选项的配置删除
 			log.debug("升级存档到2.0.x版本:", this.config);
 			for(const flag of Object.keys(this.config.flags)) {
+				// 删除合成配置
+				if (flag.startsWith("合成")) {
+					delete this.config.flags[flag];
+				}
+				// 转换boolean类型为{activate: boolean}类型
 				const val = this.config.flags[flag];
 				if(typeof val === "boolean") {
 					this.config.flags[flag] = {activate: val}
@@ -92,7 +100,7 @@ class Setting {
 					}
 				}
 			}
-			this.config.version = "2.1.0";
+			this.config.version = "2.0.0";
 		}
 	}
 
@@ -108,7 +116,7 @@ class Setting {
 
 	#upgradeFn: Array<(sver: number, game: Game) => void> = [
 		this.#verTo1_0,
-		this.#verTo2_1,
+		this.#verTo2_0,
 		this.#verToLast,
 	]
 
@@ -186,8 +194,13 @@ class Setting {
 	 * @returns undefined - 该flag未定义
 	 */
 	flag(flag: string): any | undefined {
-		if(flag in this.config.flags) return this.config.flags[flag];
-		return this.#data.flags[flag];
+		let rs;
+		if(flag in this.config.flags) {
+			rs = this.config.flags[flag];
+		} else {
+			rs = this.#data.flags[flag];
+		}
+		return rs ? JSON.parse(JSON.stringify(rs)) : undefined;
 	}
 
 	set(flag: string, value: any, crossSaver: boolean): void {

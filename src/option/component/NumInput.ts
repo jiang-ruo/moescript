@@ -13,7 +13,8 @@ type NumInputOption = {
 	max?: number,
 	step?: number,
 	prelabel?: string,
-	label?: string
+	label?: string,
+	suflabel?: string,
 };
 
 class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInputOption, "step"> | "input", NumInputOption> {
@@ -34,6 +35,8 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 		const rangeMax = document.createTextNode(option?.max?.toString() ?? "+∞");
 		const rangeSuffix = document.createTextNode("]");
 		const range = $(`<span style="color:gray; font-size: 12px;"></span>`).append(rangePrefx, rangeMin, rangeMid, rangeMax, rangeSuffix);
+		//
+		const suflabel = document.createTextNode(option?.suflabel ?? "");
 		const inputHtml = `<input type="number" style="width:60px;"
 			${option?.min ? `min="${option.min}"` : ""}
 			${option?.max ? `max="${option.max}"` : ""}
@@ -45,15 +48,17 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 		 * 		<input>
 		 * 		label
 		 * 		<span>range</span>
+		 * 		suflabel
 		 * </span>
 		 */
-		const dom = $(`<span style="white-space:nowrap;"></span>`).append(prelabel, input, label, range);
+		const dom = $(`<span style="white-space:nowrap;"></span>`).append(prelabel, input, label, range, suflabel);
 		this.dom = createMoeDom(dom.get(0) as HTMLElement);
 		this.dom.set("prelabel", prelabel);
 		this.dom.set("label", label);
 		this.dom.set("min", rangeMin);
 		this.dom.set("max", rangeMax);
 		this.dom.set("input", input.get(0) as Node);
+		this.dom.set("suflabel", suflabel);
 
 		// 设置update
 		Object.defineProperty(this.update, "min", {
@@ -61,7 +66,7 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 			set: (min?: number) => {
 				this.#option["min"] = min;
 				$(this.dom.input).attr("min", min?.toString() ?? "");
-				this.dom.min.nodeValue = min?.toString() ?? "";
+				this.dom.min.nodeValue = min?.toString() ?? "-∞";
 			}
 		});
 		Object.defineProperty(this.update, "max", {
@@ -69,7 +74,7 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 			set: (max?: number) => {
 				this.#option["max"] = max;
 				$(this.dom.input).attr("max", max?.toString() ?? "");
-				this.dom.max.nodeValue = max?.toString() ?? "";
+				this.dom.max.nodeValue = max?.toString() ?? "+∞";
 			}
 		});
 		Object.defineProperty(this.update, "step", {
@@ -88,6 +93,12 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 			get: () => this.dom.label.nodeValue,
 			set: (label?: string) => {
 				this.dom.label.nodeValue = label ?? "";
+			}
+		});
+		Object.defineProperty(this.update, "suflabel", {
+			get: () => this.dom.suflabel.nodeValue,
+			set: (suflabel?: string) => {
+				this.dom.suflabel.nodeValue = suflabel ?? "";
 			}
 		});
 	}
@@ -147,6 +158,7 @@ class NumInputComponent implements OptionComponent<number, Exclude<keyof NumInpu
 		this.update.step = option.step;
 		this.update.prelabel = option.prelabel;
 		this.update.label = option.label;
+		this.update.suflabel = option.suflabel;
 	}) as OptionComponentUpdater<NumInputOption>;
 }
 
